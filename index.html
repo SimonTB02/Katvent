@@ -100,6 +100,13 @@
   .playsub { display: none; margin-top: 8px; font-size: 12px; color: #a9b8d8; }
   .playsub.show { display: block; }
 
+  /* preview replay button */
+  #replay { display: none; margin-top: 14px; padding: 10px 18px; border-radius: 999px; cursor: pointer;
+    font: 800 14px 'Nunito', sans-serif; color: #fff; background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.3); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #replay.show { display: inline-block; animation: fadeUp .8s 1s both; }
+  #replay:active { transform: scale(.96); }
+
   #note { display: none; margin-top: 22px; max-width: 340px; padding: 16px 18px; border-radius: 18px; text-align: center;
     font-style: italic; line-height: 1.5; color: #e9eefb; background: rgba(255,255,255,.09);
     border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
@@ -149,6 +156,7 @@
 
   <a id="play" href="#" target="_blank" rel="noopener">▶ Play this song</a>
   <div class="playsub" id="playsub">Choose Spotify, Apple Music or Deezer</div>
+  <button id="replay" type="button">🎧 Hear the preview again</button>
   <div id="note"></div>
   <div class="countdown" id="countdown"></div>
 </main>
@@ -162,9 +170,15 @@
 // true  = once scratched, the song stays revealed for the rest of that day
 const REMEMBER = false;
 
+// Preview: a short clip that plays when the card is revealed
+const PREVIEW_ON      = true;   // false = no preview at all
+const PREVIEW_SECONDS = 5;      // length of the clip
+const PREVIEW_START   = 0;      // start second in the 30 s preview (try 10 or 15 for a livelier part)
+const PREVIEW_DELAY   = 0.9;    // seconds to wait after the reveal jingle
+
 // ---------- 1. YOUR SONGS (100 Spotify track IDs, in order) ----------
 // Song 1 plays on the START date, song 2 the day after, and so on.
-// Title, artist and cover are looked up automatically.
+// Title, artist, cover and preview are looked up automatically.
 const SPOTIFY_IDS = [
   "3YU5kaYun2AdIII0AqFJRN","0HWjXL4layDbYbCj21uzd8","0gwq583qFgPczMTFBCB9wu","5MtnBnVmrkMsBjl5af3gRb","4w6fEGrluheE0MtiPUe0hJ",
   "4y31VcNe2CESLzUZ7vQN7f","1PHlNckjnBedkWSNhQ6nvr","17CWWoszMuoGecCJzmOubE","12bYYQaLqHliSXvRIYlq8G","7hRONrycsiAWTe6C6y9dEn",
@@ -192,11 +206,11 @@ const songs = SPOTIFY_IDS.map(id => ({ id, link: "https://song.link/s/" + id }))
 
 // Optional personal notes. The number is the song number (1 = first day).
 const NOTES = {
-  1: "Write something personal here.",
+  1: "One of Simon's top songs of 2026",
   // 2: "Another note for day 2.",
 };
 const DEFAULT_NOTE = "A little song for today. Turn it up! 🎶";
-const START = { y: 2026, m: 11, d: 20 };   // 21 December 2026 (month is 0-based)
+const START = { y: 2026, m: 11, d: 21 };   // 21 December 2026 (month is 0-based)
 
 // ---------- 2. PICK TODAY'S SONG ----------
 // test links: ?day=0 (first song), ?day=5 ... (works before the start date too)
@@ -219,17 +233,23 @@ try { alreadyRevealed = REMEMBER && localStorage.getItem(storeKey) === "1"; } ca
 const fmt = (d, o) => d.toLocaleDateString("en-GB", o);
 const startDate = new Date(START.y, START.m, START.d);
 
-// look up title, artist and cover for a Spotify track (cached on the device)
+// look up title, artist, cover (+ Apple/Deezer IDs for the preview), cached on the device
 async function loadMeta(id) {
-  const key = "scratchsong-meta-" + id;
+  const key = "scratchsong-meta2-" + id;
   try { const c = JSON.parse(localStorage.getItem(key)); if (c && c.title) return c; } catch (e) {}
   const spotifyUrl = "https://open.spotify.com/track/" + id;
   let meta = null;
-  try {   // 1st choice: Odesli (title + artist + cover)
+  try {   // 1st choice: Odesli (title + artist + cover + other platform IDs)
     const r = await fetch("https://api.song.link/v1-alpha.1/links?userCountry=NL&url=" + encodeURIComponent(spotifyUrl));
     if (r.ok) {
-      const j = await r.json(), e = j.entitiesByUniqueId && j.entitiesByUniqueId[j.entityUniqueId];
-      if (e && e.title) meta = { title: e.title, artist: e.artistName || "", cover: e.thumbnailUrl || "" };
+      const j = await r.json(), ents = j.entitiesByUniqueId || {}, e = ents[j.entityUniqueId];
+      if (e && e.title) {
+        meta = { title: e.title, artist: e.artistName || "", cover: e.thumbnailUrl || "" };
+        Object.values(ents).forEach(x => {
+          if (x.apiProvider === "itunes" && x.type === "song") meta.itunesId = x.id;
+          if (x.apiProvider === "deezer" && x.type === "song") meta.deezerId = x.id;
+        });
+      }
     }
   } catch (e) {}
   if (!meta) {   // 2nd choice: Spotify oEmbed (title + cover, no artist)
@@ -242,6 +262,64 @@ async function loadMeta(id) {
   return meta;
 }
 
+// ---------- 2b. PREVIEW CLIP (public Apple iTunes + Deezer APIs, no keys) ----------
+function jsonp(url) {   // Deezer has no CORS, so it is loaded as a script tag
+  return new Promise((resolve, reject) => {
+    const cb = "cb" + Math.random().toString(36).slice(2);
+    const s = document.createElement("script");
+    const done = () => { clearTimeout(t); delete window[cb]; s.remove(); };
+    const t = setTimeout(() => { done(); reject(); }, 7000);
+    window[cb] = d => { done(); resolve(d); };
+    s.onerror = () => { done(); reject(); };
+    s.src = url + (url.includes("?") ? "&" : "?") + "output=jsonp&callback=" + cb;
+    document.head.appendChild(s);
+  });
+}
+async function itunes(url) {
+  try { return await (await fetch(url)).json(); } catch (e) { return await jsonp(url); }
+}
+async function findPreview(m) {
+  if (!m) return null;
+  const q = (m.title + " " + (m.artist || "")).trim();
+  const tries = [
+    async () => m.itunesId && (await itunes("https://itunes.apple.com/lookup?id=" + m.itunesId + "&country=NL")).results[0].previewUrl,
+    async () => m.deezerId && (await jsonp("https://api.deezer.com/track/" + m.deezerId)).preview,
+    async () => (await itunes("https://itunes.apple.com/search?entity=song&limit=1&country=NL&term=" + encodeURIComponent(q))).results[0].previewUrl,
+    async () => (await jsonp("https://api.deezer.com/search?limit=1&q=" + encodeURIComponent(m.artist ? 'track:"' + m.title + '" artist:"' + m.artist + '"' : m.title))).data[0].preview
+  ];
+  for (const t of tries) { try { const u = await t(); if (u) return u; } catch (e) {} }
+  return null;
+}
+
+const pv = new Audio();
+pv.preload = "auto"; pv.setAttribute("playsinline", "");
+let pvUrl = null, pvPrimed = false, pvTimer = null, pvStop = null, pvFade = null;
+
+function pvSet() { if (pv.getAttribute("src") !== pvUrl) pv.src = pvUrl; }
+// first touch on the card: start the clip silently, so the browser lets us unmute it later
+function primePreview() {
+  if (!PREVIEW_ON || pvPrimed || !pvUrl) return;
+  pvPrimed = true; pvSet(); pv.loop = true; pv.muted = true;
+  pv.play().catch(() => { pvPrimed = false; });
+}
+function playPreview(replay) {
+  if (!PREVIEW_ON || !pvUrl) return;
+  clearTimeout(pvTimer); clearTimeout(pvStop); clearInterval(pvFade);
+  pvTimer = setTimeout(() => {
+    pvSet(); pv.loop = false; pv.muted = muted; pv.volume = 1;
+    try { pv.currentTime = PREVIEW_START; } catch (e) {}
+    pv.play().catch(() => {});
+    pvStop = setTimeout(() => {     // fade out the last 0.6 s (iOS ignores volume and just stops)
+      let v = 1;
+      pvFade = setInterval(() => { v -= 0.1; if (v <= 0) { clearInterval(pvFade); pv.pause(); pv.volume = 1; } else pv.volume = v; }, 60);
+    }, Math.max(0, PREVIEW_SECONDS - 0.6) * 1000);
+  }, replay ? 0 : PREVIEW_DELAY * 1000);
+}
+function previewReady() { if (revealed) $("replay").classList.add("show"); }
+$("replay").addEventListener("click", () => { initAudio(); playPreview(true); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) pv.pause(); });
+
+// ---------- 2c. FILL THE PAGE ----------
 if (locked) {
   $("eyebrow").textContent = "Coming soon";
   $("dateLabel").textContent = "The first song opens on " + fmt(startDate, { day: "numeric", month: "long" });
@@ -262,6 +340,7 @@ if (locked) {
       $("artist").textContent = "Tap play to listen";
       $("card").classList.add("noimg");
     }
+    if (PREVIEW_ON) findPreview(m).then(u => { if (u) { pvUrl = u; previewReady(); } });
   });
 }
 
@@ -365,6 +444,7 @@ $("mute").addEventListener("click", () => {
   $("mute").textContent = muted ? "🔇" : "🔊";
   initAudio();
   if (master) master.gain.setTargetAtTime(muted ? 0 : 1, actx.currentTime, 0.02);
+  if (!pvPrimed || pvStop) pv.muted = muted;
   if (!muted && actx) bell(1318, 0, 1, 0.12);
 });
 
@@ -487,6 +567,7 @@ function hideHint() { $("hint").classList.add("gone"); }
 function down(e) {
   if (revealed) return;
   initAudio();
+  primePreview();                       // unlock the preview clip on this touch
   drawing = true; try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   last = pt(e); lastT = performance.now();
   hideHint(); stroke(last, last); scratchLevel(0.4, 0.5);
@@ -519,6 +600,7 @@ function checkProgress() {
 function showDetails() {
   $("info").classList.add("show"); $("play").classList.add("show"); $("playsub").classList.add("show"); $("note").classList.add("show");
   $("hint").classList.add("gone");
+  if (pvUrl) $("replay").classList.add("show");
 }
 function reveal(silent) {
   if (revealed) return;
@@ -532,6 +614,7 @@ function reveal(silent) {
     const r = card.getBoundingClientRect();
     burst(r.left + r.width / 2, r.top + r.height / 2, reduce ? 40 : 170);
     jingle();
+    playPreview(false);                 // 5 seconds of the song
     if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
   }
 }
