@@ -90,36 +90,43 @@
     background-image: var(--cover, none); background-size: cover; background-position: center;
     filter: blur(38px) saturate(1.5); opacity: 0; transition: opacity 1.6s ease; }
   .is-revealed .glow { opacity: .5; }
-  /* the frame is now a wrapped gift: red paper with a gold star pattern, a satin ribbon that runs under the card
-     (so it only shows in the border, like a window cut in the wrapping), and a bow on top */
-  .frame { position: relative; z-index: 1; width: 100%; padding: 18px; border-radius: 26px;
+    /* the frame is only a transparent holder now. The wrapping (paper, ribbon, shadow) lives in .wrap,
+     so it can fade away when the card is scratched open and only the album cover stays */
+  .frame { position: relative; z-index: 1; width: 100%; padding: 18px; border-radius: 26px; }
+  .wrap { position: absolute; inset: 0; z-index: 0; border-radius: 26px; pointer-events: none;
+    transition: opacity 1.1s ease .15s, transform 1.1s var(--ease) .15s;
     background:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M7 3l1.2 3.8L12 8l-3.8 1.2L7 13l-1.2-3.8L2 8l3.8-1.2z' fill='%23f6d78b' fill-opacity='.55'/%3E%3Ccircle cx='21' cy='21' r='1.6' fill='%23f6d78b' fill-opacity='.45'/%3E%3C/svg%3E") 0 0 / 28px 28px,
       linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,0) 38%, rgba(0,0,0,.2)),
       linear-gradient(160deg, #d8343f, #a21c2b);
     box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 60px rgba(216,52,63,.28), inset 0 0 0 1px rgba(255,255,255,.18); }
-  .frame::before, .frame::after { content: ""; position: absolute; pointer-events: none; z-index: 0;
+  .wrap::before, .wrap::after { content: ""; position: absolute; pointer-events: none; z-index: 0;
     box-shadow: 0 0 6px rgba(0,0,0,.4); }
-  .frame::before { top: 0; bottom: 0; left: 50%; width: 30px; transform: translateX(-50%);
+  .wrap::before { top: 0; bottom: 0; left: 50%; width: 30px; transform: translateX(-50%);
     background: linear-gradient(90deg, #98691a, #e9c566 20%, #fff1bd 50%, #e9c566 80%, #98691a); }
-  .frame::after { left: 0; right: 0; top: 50%; height: 30px; transform: translateY(-50%);
+  .wrap::after { left: 0; right: 0; top: 50%; height: 30px; transform: translateY(-50%);
     background: linear-gradient(180deg, #98691a, #e9c566 20%, #fff1bd 50%, #e9c566 80%, #98691a); }
+  .is-revealed .wrap { opacity: 0; transform: scale(1.04); }
   .frame.pop { animation: framePop .7s cubic-bezier(.2,1.4,.4,1); }
   @keyframes framePop { 0% { transform: scale(1) } 40% { transform: scale(1.05) rotate(-1deg) } 100% { transform: scale(1) } }
-  /* the knot of the bow sits on the ribbon in the top border; the loops stand up, the short tails rest on the card */
+  /* the knot of the bow sits on the ribbon in the top border; the loops stand up, the short tails rest on the card.
+     On reveal the bow gives a little wiggle, then floats up and fades away together with the wrapping */
   .bow { position: absolute; top: 6px; left: 50%; width: clamp(96px, 40%, 140px); height: auto; z-index: 3;
     transform: translate(-50%, -62%); transform-origin: 50% 62%;
     filter: drop-shadow(0 4px 4px rgba(0,0,0,.45)); pointer-events: none; }
-  .is-revealed .bow { animation: bowTada .9s .15s cubic-bezier(.2,1.2,.4,1) both; }
-  @keyframes bowTada {
-    0%   { transform: translate(-50%, -62%) scale(1) rotate(0) }
-    25%  { transform: translate(-50%, -62%) scale(1.14) rotate(-5deg) }
-    50%  { transform: translate(-50%, -62%) scale(1.1) rotate(4deg) }
-    75%  { transform: translate(-50%, -62%) scale(1.05) rotate(-2deg) }
-    100% { transform: translate(-50%, -62%) scale(1) rotate(0) } }
-  /* the card is the "window" in the wrapping paper: it sits above the ribbon, with a thin gold trim */
+  .is-revealed .bow { animation: bowAway 1.2s .1s cubic-bezier(.3,.1,.3,1) both; }
+  @keyframes bowAway {
+    0%   { transform: translate(-50%, -62%) scale(1) rotate(0); opacity: 1 }
+    22%  { transform: translate(-50%, -62%) scale(1.14) rotate(-5deg); opacity: 1 }
+    45%  { transform: translate(-50%, -66%) scale(1.1) rotate(4deg); opacity: 1 }
+    100% { transform: translate(-50%, -150%) scale(.9) rotate(-3deg); opacity: 0 } }
+  /* the card is the "window" in the wrapping paper, with a thin gold trim. When the wrapping fades, the cover
+     grows to fill the whole frame (negative margin = the paper border) and gets a soft shadow instead of the trim */
   .card { position: relative; z-index: 1; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: #111a33;
-    box-shadow: 0 0 0 2px rgba(246,215,139,.95), 0 0 0 3px rgba(70,8,14,.55), 0 5px 12px rgba(0,0,0,.4), inset 0 0 0 1px rgba(0,0,0,.25); }
+    box-shadow: 0 0 0 2px rgba(246,215,139,.95), 0 0 0 3px rgba(70,8,14,.55), 0 5px 12px rgba(0,0,0,.4), inset 0 0 0 1px rgba(0,0,0,.25);
+    transition: margin 1.1s var(--ease) .25s, border-radius 1.1s var(--ease) .25s, box-shadow 1.1s ease .25s; }
+  .is-revealed .card { margin: -18px; border-radius: 26px;
+    box-shadow: 0 0 0 0 rgba(246,215,139,0), 0 0 0 0 rgba(70,8,14,0), 0 18px 50px rgba(0,0,0,.55), inset 0 0 0 1px rgba(0,0,0,.25); }
   .card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
   .card .fallback { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
     color: rgba(255,255,255,.85); background: linear-gradient(135deg, #8e1f2c, #1f7a4d); }
@@ -296,7 +303,8 @@
     .sp, .stars { will-change: auto; }
     .is-revealed .result-body > * { animation: none; }
     .mystery-wrap, .reveal-wrap, .progress i, .glow { transition: none; }
-    .is-revealed .bow { animation: none; }
+    .is-revealed .bow { animation: none; opacity: 0; }
+    .wrap, .card { transition: none; }
   }
 
 </style>
@@ -322,6 +330,7 @@
     <div class="frame-wrap" id="frameWrap">
       <div class="glow" aria-hidden="true"></div>
       <div class="frame" id="frame">
+        <div class="wrap" aria-hidden="true"></div>
         <svg class="bow" viewBox="0 0 160 100" aria-hidden="true">
           <defs>
             <linearGradient id="bwL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".45" stop-color="#eec65a"/><stop offset="1" stop-color="#b8862e"/></linearGradient>
@@ -399,9 +408,10 @@
     <path d="M0 24 C80 14 150 20 230 26 C290 30 350 18 400 12 L400 80 L0 80Z" fill="url(#hb)"/>
   </svg>
 
-  <!-- far layers (they move the most while scrolling) -->
-  <div class="sp s-mtnfill" style="--ar:5.4833;--h:60;--cx:-175;--rest:-8;--tr:26"><div class="in"></div></div>
-  <div class="sp s-mtn"  style="--ar:2.19332;--h:150;--cx:-175;--rest:-8;--tr:26"><div class="in"><img src="sljeme.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
+  <!-- far layers (they move the most while scrolling). The mountain is ~17% bigger and starts 26px lower than before, with the same peak height,
+       so its bottom edge stays hidden below the screen even when scrolled all the way down -->
+  <div class="sp s-mtnfill" style="--ar:4.488;--h:86;--cx:-175;--rest:-34;--tr:26"><div class="in"></div></div>
+  <div class="sp s-mtn"  style="--ar:2.19332;--h:176;--cx:-175;--rest:-34;--tr:26"><div class="in"><img src="sljeme.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
   <div class="sp s-cath" style="--ar:0.65082;--h:150;--cx:150;--rest:20;--tr:7"><div class="in"><img src="cath.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
   <div class="sp s-huts" style="--ar:2.89372;--h:68;--cx:110;--rest:18;--tr:5"><div class="in"><img src="huts.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
 
@@ -598,33 +608,59 @@ try { alreadyRevealed = REMEMBER && localStorage.getItem(storeKey) === "1"; } ca
 const fmt = (d, o) => d.toLocaleDateString("en-GB", o);
 const startDate = new Date(START.y, START.m, START.d);
 
-// look up title, artist, cover (+ Apple/Deezer IDs for the preview), cached on the device
+// look up title, artist, cover (+ Apple/Deezer IDs for the preview), cached on the device.
+// Only complete answers (with an artist) are cached. If the first lookup could only give a title and cover
+// (for example because the lookup service was busy), completeArtist() asks again in the background.
+const spotifyUrlOf = id => "https://open.spotify.com/track/" + id;
+async function odesliMeta(id) {   // Odesli: title + artist + cover + other platform IDs
+  try {
+    const r = await fetch("https://api.song.link/v1-alpha.1/links?userCountry=NL&url=" + encodeURIComponent(spotifyUrlOf(id)));
+    if (!r.ok) return null;
+    const j = await r.json(), ents = j.entitiesByUniqueId || {}, e = ents[j.entityUniqueId];
+    if (!e || !e.title) return null;
+    const meta = { title: e.title, artist: e.artistName || "", cover: e.thumbnailUrl || "" };
+    Object.values(ents).forEach(x => {
+      if (x.apiProvider === "itunes" && x.type === "song") meta.itunesId = x.id;
+      if (x.apiProvider === "deezer" && x.type === "song") meta.deezerId = x.id;
+    });
+    return meta;
+  } catch (e) { return null; }
+}
+async function oembedMeta(id) {   // Spotify oEmbed: title + cover, no artist
+  try {
+    const r = await fetch("https://open.spotify.com/oembed?url=" + encodeURIComponent(spotifyUrlOf(id)));
+    if (!r.ok) return null;
+    const j = await r.json();
+    return j.title ? { title: j.title, artist: "", cover: j.thumbnail_url || "" } : null;
+  } catch (e) { return null; }
+}
+function cacheMeta(id, m) {
+  if (!m || !m.title || !m.artist) return;
+  try { localStorage.setItem("scratchsong-meta3-" + id, JSON.stringify(m)); } catch (e) {}
+}
 async function loadMeta(id) {
-  const key = "scratchsong-meta2-" + id;
-  try { const c = JSON.parse(localStorage.getItem(key)); if (c && c.title) return c; } catch (e) {}
-  const spotifyUrl = "https://open.spotify.com/track/" + id;
-  let meta = null;
-  try {   // 1st choice: Odesli (title + artist + cover + other platform IDs)
-    const r = await fetch("https://api.song.link/v1-alpha.1/links?userCountry=NL&url=" + encodeURIComponent(spotifyUrl));
-    if (r.ok) {
-      const j = await r.json(), ents = j.entitiesByUniqueId || {}, e = ents[j.entityUniqueId];
-      if (e && e.title) {
-        meta = { title: e.title, artist: e.artistName || "", cover: e.thumbnailUrl || "" };
-        Object.values(ents).forEach(x => {
-          if (x.apiProvider === "itunes" && x.type === "song") meta.itunesId = x.id;
-          if (x.apiProvider === "deezer" && x.type === "song") meta.deezerId = x.id;
-        });
-      }
-    }
-  } catch (e) {}
-  if (!meta) {   // 2nd choice: Spotify oEmbed (title + cover, no artist)
-    try {
-      const r = await fetch("https://open.spotify.com/oembed?url=" + encodeURIComponent(spotifyUrl));
-      if (r.ok) { const j = await r.json(); if (j.title) meta = { title: j.title, artist: "", cover: j.thumbnail_url || "" }; }
-    } catch (e) {}
-  }
-  if (meta) { try { localStorage.setItem(key, JSON.stringify(meta)); } catch (e) {} }
+  try { const c = JSON.parse(localStorage.getItem("scratchsong-meta3-" + id)); if (c && c.title && c.artist) return c; } catch (e) {}
+  let meta = await odesliMeta(id);
+  if (!meta) meta = await oembedMeta(id);
+  cacheMeta(id, meta);
   return meta;
+}
+async function completeArtist(id, m) {   // no artist yet: ask Odesli again a few times, then fill it in
+  if (!m || m.artist) return;
+  for (const delay of [2500, 7000, 15000, 30000, 60000]) {
+    await new Promise(r => setTimeout(r, delay));
+    const full = await odesliMeta(id);
+    if (full && full.artist) {
+      m.artist = full.artist;
+      if (!m.itunesId) m.itunesId = full.itunesId;
+      if (!m.deezerId) m.deezerId = full.deezerId;
+      if (!m.cover) m.cover = full.cover;
+      $("artist").textContent = m.artist;
+      cacheMeta(id, m);
+      if (PREVIEW_ON && !pvUrl) findPreview(m).then(gotPreview);   // now with the exact Apple / Deezer IDs
+      return;
+    }
+  }
 }
 
 // ---------- 2b. PREVIEW CLIP (public Apple iTunes + Deezer APIs, no keys) ----------
@@ -743,6 +779,13 @@ function previewReady() { if (revealed) $("replay").classList.add("show"); }
 $("replay").addEventListener("click", () => { initAudio(); decodePreview(); playPreview(true); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopPreview(true); });
 
+// called when a preview clip has been found (also used by completeArtist)
+function gotPreview(u) {
+  if (!u || pvUrl) return;
+  pvUrl = u; previewReady(); loadBytes(u);
+  if (unlockedOnce) { decodePreview(); primePreview(); }   // she already tapped before the preview was found
+}
+
 // ---------- 2c. FILL THE PAGE ----------
 if (locked) {
   $("eyebrow").textContent = "Coming soon";
@@ -770,12 +813,8 @@ if (locked) {
       $("artist").textContent = "";
       $("card").classList.add("noimg");
     }
-    if (PREVIEW_ON) findPreview(m).then(u => {
-      if (u) {
-        pvUrl = u; previewReady(); loadBytes(u);
-        if (unlockedOnce) { decodePreview(); primePreview(); }   // she already tapped before the preview was found
-      }
-    });
+    if (PREVIEW_ON) findPreview(m).then(gotPreview);
+    completeArtist(song.id, m);
   });
 }
 
@@ -1303,4 +1342,4 @@ function pickSaying() {
 function sayAfterReveal() { say(pickSaying().parts, true); }
 </script>
 </body>
-</html>
+</html
