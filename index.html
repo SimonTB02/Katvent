@@ -50,7 +50,8 @@
   #mute:active { transform: scale(.92); }
 
   main { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center;
-    padding: calc(env(safe-area-inset-top) + 72px) 20px calc(env(safe-area-inset-bottom) + 150px); }
+    min-height: 100vh; min-height: 100dvh;
+    padding: calc(env(safe-area-inset-top) + 72px) 20px 0; }
 
   .eyebrow { font-weight: 800; letter-spacing: .18em; text-transform: uppercase; font-size: 12px; color: var(--gold); opacity: .9; }
   h1 { margin: 6px 0 2px; font-family: 'Mountains of Christmas', cursive; font-size: clamp(44px, 13vw, 64px);
@@ -73,8 +74,7 @@
     font-size: 90px; background: linear-gradient(135deg, #8e1f2c, #1f7a4d); }
   .card.noimg img { display: none; }
   .card.noimg .fallback { display: flex; }
-  #scratch { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; display: block; }
-  #scratch:active { cursor: grabbing; }
+  #scratch { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
 
   .hint { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); pointer-events: none;
     display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 34px; transition: opacity .3s;
@@ -113,19 +113,33 @@
   #note.show { display: block; animation: fadeUp .8s .8s both; }
   @keyframes fadeUp { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
 
-  .countdown { margin-top: 26px; font-size: 13px; color: #a9b8d8; text-align: center; }
+  .countdown { margin: 26px 0 40px; font-size: 13px; color: #a9b8d8; text-align: center; }
   .countdown b { color: var(--gold); font-variant-numeric: tabular-nums; }
 
-  /* snowy hills */
-  .hills { position: fixed; left: 0; right: 0; bottom: 0; height: 110px; z-index: 1; pointer-events: none; }
-  .hills::before, .hills::after { content: ''; position: absolute; border-radius: 50%; }
-  .hills::before { left: -25%; bottom: -70px; width: 85%; height: 140px; background: linear-gradient(#f2f6ff, #cfdcf5); }
-  .hills::after  { right: -30%; bottom: -80px; width: 95%; height: 150px; background: linear-gradient(#ffffff, #dbe6fb); }
-  .hills i { position: absolute; font-style: normal; z-index: 1; font-size: 34px; filter: drop-shadow(0 3px 3px rgba(0,0,0,.3)); }
+  /* snowy ground with the cat (scrolls with the page) */
+  .ground { position: relative; flex: none; align-self: stretch; margin: auto -20px 0; height: 250px; }
+  .hillsbg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .hillsbg::before, .hillsbg::after { content: ''; position: absolute; border-radius: 50%; }
+  .hillsbg::before { left: -25%; bottom: -70px; width: 85%; height: 140px; background: linear-gradient(#f2f6ff, #cfdcf5); }
+  .hillsbg::after  { right: -30%; bottom: -80px; width: 95%; height: 150px; background: linear-gradient(#ffffff, #dbe6fb); }
+  .ground i { position: absolute; font-style: normal; z-index: 1; font-size: 34px; pointer-events: none; filter: drop-shadow(0 3px 3px rgba(0,0,0,.3)); }
+
+  .cat { position: absolute; left: 50%; bottom: 22px; width: min(62vw, 240px); transform: translateX(-50%); z-index: 2;
+    opacity: 0; transition: opacity .8s; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(0,0,0,.3)); }
+  .cat.ready { opacity: 1; }
+  .cat canvas { display: block; width: 100%; height: auto; }
+  .breathe { transform-origin: 50% 100%; animation: breathe 4.2s ease-in-out infinite; }
+  @keyframes breathe { 0%,100% { transform: scale(1, 1) } 50% { transform: scale(1.012, 1.04) } }
 
   #fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; }
 
-  @media (prefers-reduced-motion: reduce) { .hint, .bulb, .stars { animation: none; } }
+  /* the paw cursor */
+  #paw { position: fixed; left: 0; top: 0; width: 54px; height: 54px; margin: -27px 0 0 -27px; z-index: 7;
+    pointer-events: none; opacity: 0; transition: opacity .15s; will-change: transform;
+    filter: drop-shadow(0 3px 5px rgba(0,0,0,.45)); }
+  #paw.on { opacity: 1; }
+
+  @media (prefers-reduced-motion: reduce) { .hint, .bulb, .stars, .breathe { animation: none; } }
 </style>
 </head>
 <body>
@@ -159,10 +173,35 @@
   <button id="replay" type="button">🎧 Hear the preview again</button>
   <div id="note"></div>
   <div class="countdown" id="countdown"></div>
+
+  <div class="ground">
+    <div class="hillsbg"></div>
+    <i style="left:6%;bottom:38px">🎄</i>
+    <i style="left:15%;bottom:30px;font-size:26px">🎄</i>
+    <i style="right:9%;bottom:42px;font-size:40px">🎄</i>
+    <i style="right:20%;bottom:28px;font-size:28px">⛄</i>
+    <div class="cat" id="catWrap"><div class="breathe"><canvas id="cat"></canvas></div></div>
+  </div>
 </main>
 
-<div class="hills"><i style="left:6%;bottom:38px">🎄</i><i style="left:15%;bottom:30px;font-size:26px">🎄</i><i style="right:9%;bottom:42px;font-size:40px">🎄</i><i style="right:20%;bottom:28px;font-size:28px">⛄</i></div>
 <canvas id="fx"></canvas>
+
+<svg id="paw" viewBox="-55 -55 110 110" aria-hidden="true">
+  <g fill="#fffdf8" stroke="#4a3434" stroke-width="5" stroke-linejoin="round">
+    <ellipse cx="0" cy="18" rx="36" ry="32"/>
+    <ellipse cx="-34" cy="-16" rx="14" ry="19" transform="rotate(-20 -34 -16)"/>
+    <ellipse cx="-12" cy="-34" rx="14" ry="19" transform="rotate(-6 -12 -34)"/>
+    <ellipse cx="12" cy="-34" rx="14" ry="19" transform="rotate(6 12 -34)"/>
+    <ellipse cx="34" cy="-16" rx="14" ry="19" transform="rotate(20 34 -16)"/>
+  </g>
+  <g fill="#f4a3b4">
+    <path d="M0 4 C20 4 26 22 16 32 Q0 28 -16 32 C-26 22 -20 4 0 4Z"/>
+    <ellipse cx="-34" cy="-14" rx="7" ry="9" transform="rotate(-20 -34 -14)"/>
+    <ellipse cx="-12" cy="-32" rx="7" ry="9" transform="rotate(-6 -12 -32)"/>
+    <ellipse cx="12" cy="-32" rx="7" ry="9" transform="rotate(6 12 -32)"/>
+    <ellipse cx="34" cy="-14" rx="7" ry="9" transform="rotate(20 34 -14)"/>
+  </g>
+</svg>
 
 <script>
 // ---------- 0. SETTINGS ----------
@@ -172,9 +211,12 @@ const REMEMBER = false;
 
 // Preview: a short clip that plays when the card is revealed
 const PREVIEW_ON      = true;   // false = no preview at all
-const PREVIEW_SECONDS = 5;      // length of the clip
+const PREVIEW_SECONDS = 8;      // length of the clip (previews are 30 s long, so max about 25)
 const PREVIEW_START   = 0;      // start second in the 30 s preview (try 10 or 15 for a livelier part)
 const PREVIEW_DELAY   = 0.9;    // seconds to wait after the reveal jingle
+
+// The cat picture, saved next to index.html
+const CAT_IMAGE = "cat.png";
 
 // ---------- 1. YOUR SONGS (100 Spotify track IDs, in order) ----------
 // Song 1 plays on the START date, song 2 the day after, and so on.
@@ -374,6 +416,99 @@ function buildLights() {
 }
 buildLights();
 
+// ---------- 4b. THE CAT (breathing + blinking) ----------
+// Removes the white background of cat.png, crops it, and draws it on a canvas.
+// Eyelids are drawn over the eyes for the blink. Eye positions are measured on the
+// original 1152 x 864 drawing and scale automatically if your file has another size.
+const EYES = [[215, 397], [210, 507]];
+let catPaint = null;
+
+function buildCat(im) {
+  const ww = Math.min(im.naturalWidth, 1152);
+  const hh = Math.round(im.naturalHeight * ww / im.naturalWidth);
+  const ws = ww / 1152;
+  const wk = document.createElement("canvas"); wk.width = ww; wk.height = hh;
+  const wx = wk.getContext("2d", { willReadFrequently: true });
+  wx.drawImage(im, 0, 0, ww, hh);
+
+  let minX = 0, minY = 0, cw = ww, ch = hh, fur = "#585150";
+  try {
+    const id = wx.getImageData(0, 0, ww, hh), d = id.data;
+    const orig = new Uint8ClampedArray(d);
+    const isBg = i => d[i + 3] < 10 || (d[i] > 232 && d[i + 1] > 232 && d[i + 2] > 232);
+    // flood fill from the edges: only the outside white becomes transparent
+    const seen = new Uint8Array(ww * hh), stack = [];
+    for (let x = 0; x < ww; x++) { stack.push(x, (hh - 1) * ww + x); }
+    for (let y = 0; y < hh; y++) { stack.push(y * ww, y * ww + ww - 1); }
+    while (stack.length) {
+      const p = stack.pop();
+      if (seen[p]) continue;
+      const i = p * 4;
+      if (!isBg(i)) continue;
+      seen[p] = 1; d[i + 3] = 0;
+      const x = p % ww, y = (p - x) / ww;
+      if (x > 0) stack.push(p - 1);
+      if (x < ww - 1) stack.push(p + 1);
+      if (y > 0) stack.push(p - ww);
+      if (y < hh - 1) stack.push(p + ww);
+    }
+    // crop box around the cat
+    const col = new Uint32Array(ww), row = new Uint32Array(hh);
+    for (let y = 0; y < hh; y++) for (let x = 0; x < ww; x++) if (d[(y * ww + x) * 4 + 3] > 6) { col[x]++; row[y]++; }
+    let x0 = 0, x1 = ww - 1, y0 = 0, y1 = hh - 1;
+    while (x0 < x1 && col[x0] < 4) x0++; while (x1 > x0 && col[x1] < 4) x1--;
+    while (y0 < y1 && row[y0] < 4) y0++; while (y1 > y0 && row[y1] < 4) y1--;
+    minX = x0; minY = y0; cw = x1 - x0 + 1; ch = y1 - y0 + 1;
+    // fur colour around the eyes, for the closed eyelids
+    let r = 0, g = 0, b = 0, n = 0;
+    EYES.forEach(([ex, ey]) => {
+      for (let rad = 38; rad <= 52; rad += 7) for (let a = 0; a < 6.283; a += 0.26) {
+        const x = Math.round(ex * ws + Math.cos(a) * rad * ws), y = Math.round(ey * ws + Math.sin(a) * rad * ws);
+        if (x < 0 || y < 0 || x >= ww || y >= hh) continue;
+        const i = (y * ww + x) * 4, R = orig[i], G = orig[i + 1], B = orig[i + 2], L = (R + G + B) / 3;
+        if (L > 62 && L < 118 && R - B < 40) { r += R; g += G; b += B; n++; }
+      }
+    });
+    if (n > 10) fur = `rgb(${Math.round(r / n)},${Math.round(g / n)},${Math.round(b / n)})`;
+    wx.putImageData(id, 0, 0);
+  } catch (e) { /* file:// or blocked: show the picture as it is */ }
+
+  const tw = Math.min(cw, 720), f = tw / cw, th = Math.round(ch * f), k = ws * f;
+  const base = document.createElement("canvas"); base.width = tw; base.height = th;
+  base.getContext("2d").drawImage(wk, minX, minY, cw, ch, 0, 0, tw, th);
+  const cv = $("cat"); cv.width = tw; cv.height = th;
+  const cx = cv.getContext("2d");
+
+  catPaint = function (closed) {
+    cx.clearRect(0, 0, tw, th);
+    cx.drawImage(base, 0, 0);
+    if (!closed) return;
+    EYES.forEach(([ex, ey]) => {
+      const x = ex * ws * f - minX * f, y = ey * ws * f - minY * f;
+      cx.fillStyle = fur; cx.beginPath(); cx.ellipse(x, y, 29 * k, 31 * k, 0, 0, 6.283); cx.fill();
+      cx.strokeStyle = "#3a2c2c"; cx.lineWidth = 5 * k; cx.lineCap = "round";
+      cx.beginPath(); cx.arc(x + 2 * k, y - 6 * k, 18 * k, 0.25 * Math.PI, 0.85 * Math.PI); cx.stroke();
+    });
+  };
+  catPaint(false);
+  $("catWrap").classList.add("ready");
+
+  (function blinkLoop() {
+    setTimeout(() => {
+      catPaint(true);
+      setTimeout(() => {
+        catPaint(false);
+        if (Math.random() < 0.25) setTimeout(() => { catPaint(true); setTimeout(() => catPaint(false), 110); }, 170);
+        blinkLoop();
+      }, 130);
+    }, 2200 + Math.random() * 3800);
+  })();
+}
+const catImg = new Image();
+catImg.onload = () => buildCat(catImg);
+catImg.onerror = () => { $("catWrap").style.display = "none"; };
+catImg.src = CAT_IMAGE;
+
 // ---------- 5. SOUND (Web Audio, no files needed) ----------
 let actx = null, master, noiseGain, noiseFilter, noiseBuf;
 let muted = false;
@@ -448,7 +583,7 @@ $("mute").addEventListener("click", () => {
   if (!muted && actx) bell(1318, 0, 1, 0.12);
 });
 
-// ---------- 6. SNOW + CONFETTI ----------
+// ---------- 6. SNOW + CONFETTI + PAW TRAIL ----------
 const fx = $("fx"), fctx = fx.getContext("2d");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let FW = 0, FH = 0, flakes = [], bits = [];
@@ -483,6 +618,31 @@ function fleck(x, y) {
   for (let i = 0; i < 2; i++) bits.push({ x, y, vx: (Math.random() - .5) * 3, vy: -Math.random() * 2, g: 0.18,
     life: 1, decay: 0.03, size: 2 + Math.random() * 3, c: Math.random() < .5 ? "#e4e8f1" : "#b9c0d0", shape: "r", rot: Math.random() * 6, vr: .3 });
 }
+
+// paw prints left behind while scratching, they fade out one by one after you let go
+const trail = [];
+let trailDist = 0, sumX = 0, sumY = 0, side = 1, lastC = null;
+function addPrint(x, y, rot) {
+  const t = performance.now();
+  trail.push({ x, y, rot, size: 24, born: t, fade: null });
+  const live = trail.filter(p => p.fade == null);
+  if (live.length > 30) live[0].fade = t;        // very long scratches: oldest prints fade early
+}
+function fadeTrail() {
+  const t = performance.now(); let i = 0;
+  trail.forEach(p => { if (p.fade == null) { p.fade = t + 250 + i * 35; i++; } });
+}
+function drawPrint(p, a) {
+  const s = p.size;
+  fctx.save(); fctx.translate(p.x, p.y); fctx.rotate(p.rot); fctx.globalAlpha = a;
+  fctx.fillStyle = "#f4a3b4"; fctx.strokeStyle = "rgba(255,255,255,.95)"; fctx.lineWidth = s * .08;
+  fctx.beginPath(); fctx.ellipse(0, s * .2, s * .3, s * .26, 0, 0, 6.283); fctx.fill(); fctx.stroke();
+  [[-.34, -.12, -.35], [-.12, -.34, -.1], [.12, -.34, .1], [.34, -.12, .35]].forEach(([tx, ty, r]) => {
+    fctx.beginPath(); fctx.ellipse(tx * s, ty * s, s * .12, s * .16, r, 0, 6.283); fctx.fill(); fctx.stroke();
+  });
+  fctx.restore();
+}
+
 let wind = 0;
 function loop() {
   fctx.clearRect(0, 0, FW, FH);
@@ -505,6 +665,13 @@ function loop() {
     if (b.shape === "c") { fctx.beginPath(); fctx.arc(b.x, b.y, b.size / 2, 0, 6.283); fctx.fill(); }
     else { fctx.save(); fctx.translate(b.x, b.y); fctx.rotate(b.rot); fctx.fillRect(-b.size / 2, -b.size / 4, b.size, b.size / 2); fctx.restore(); }
   }
+  const tn = performance.now();
+  for (let i = trail.length - 1; i >= 0; i--) {
+    const p = trail[i];
+    let a = 0.9 * Math.min(1, (tn - p.born) / 120);
+    if (p.fade != null) { const k = (tn - p.fade) / 1000; if (k >= 1) { trail.splice(i, 1); continue; } if (k > 0) a *= 1 - k; }
+    drawPrint(p, a);
+  }
   fctx.globalAlpha = 1; fctx.fillStyle = "#fff";
   requestAnimationFrame(loop);
 }
@@ -512,7 +679,8 @@ loop();
 
 // ---------- 7. SCRATCH CARD ----------
 const card = $("card"), canvas = $("scratch"), ctx = canvas.getContext("2d");
-let revealed = false, drawing = false, last = null, lastT = 0, lastCheck = 0;
+const paw = $("paw");
+let revealed = false, drawing = false, last = null, lastT = 0, lastCheck = 0, pressed = false;
 
 function drawFoil() {
   const W = canvas.width, H = canvas.height, u = W / 360;
@@ -564,17 +732,30 @@ function stroke(a, b) {
 }
 function hideHint() { $("hint").classList.add("gone"); }
 
+// paw cursor: mouse = paw on the pointer, touch = paw up and to the right of the finger, toes pointing at it
+function pawTo(e) {
+  let x = e.clientX, y = e.clientY, rot = -12;
+  if (e.pointerType !== "mouse") { x += 30; y -= 36; rot = 221; }
+  paw.style.transform = `translate(${x}px,${y}px) rotate(${rot}deg) scale(${pressed ? 0.86 : 1})`;
+}
+function hidePaw() { paw.classList.remove("on"); }
+
 function down(e) {
   if (revealed) return;
   initAudio();
   primePreview();                       // unlock the preview clip on this touch
-  drawing = true; try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  drawing = true; pressed = true;
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   last = pt(e); lastT = performance.now();
+  lastC = { x: e.clientX, y: e.clientY }; trailDist = 0; sumX = sumY = 0;
+  pawTo(e); paw.classList.add("on");
   hideHint(); stroke(last, last); scratchLevel(0.4, 0.5);
   fleck(e.clientX, e.clientY);
 }
 function move(e) {
-  if (!drawing || revealed) return;
+  if (revealed) return;
+  if (e.pointerType === "mouse" || drawing) { pawTo(e); paw.classList.add("on"); }
+  if (!drawing) return;
   e.preventDefault();
   const p = pt(e), t = performance.now();
   stroke(last, p);
@@ -584,11 +765,25 @@ function move(e) {
   scratchLevel(Math.min(1, 0.25 + speed * 0.9), speed);
   if (speed > 0.15) fleck(e.clientX, e.clientY);
   last = p; lastT = t;
+
+  // paw prints along the path, alternating left and right
+  const cdx = e.clientX - lastC.x, cdy = e.clientY - lastC.y;
+  lastC = { x: e.clientX, y: e.clientY };
+  trailDist += Math.hypot(cdx, cdy); sumX += cdx; sumY += cdy;
+  if (trailDist >= 46) {
+    const len = Math.hypot(sumX, sumY) || 1, nx = -sumY / len, ny = sumX / len;
+    addPrint(e.clientX + nx * side * 10, e.clientY + ny * side * 10, Math.atan2(sumX, -sumY));
+    side *= -1; trailDist = 0; sumX = sumY = 0;
+  }
   if (t - lastCheck > 250) { lastCheck = t; checkProgress(); }
 }
-function up() {
+function up(e) {
   if (!drawing) return;
-  drawing = false; scratchLevel(0); checkProgress();
+  drawing = false; pressed = false; scratchLevel(0);
+  fadeTrail();
+  checkProgress();
+  if (!e || e.pointerType !== "mouse" || !canvas.matches(":hover")) hidePaw();
+  else if (e) pawTo(e);
 }
 function checkProgress() {
   if (revealed) return;
@@ -604,7 +799,8 @@ function showDetails() {
 }
 function reveal(silent) {
   if (revealed) return;
-  revealed = true; drawing = false; scratchLevel(0);
+  revealed = true; drawing = false; pressed = false; scratchLevel(0);
+  hidePaw(); fadeTrail();
   if (REMEMBER) { try { localStorage.setItem(storeKey, "1"); } catch (e) {} }
   canvas.style.transition = "opacity .6s"; canvas.style.opacity = 0;
   setTimeout(() => { canvas.style.display = "none"; }, 650);
@@ -614,7 +810,7 @@ function reveal(silent) {
     const r = card.getBoundingClientRect();
     burst(r.left + r.width / 2, r.top + r.height / 2, reduce ? 40 : 170);
     jingle();
-    playPreview(false);                 // 5 seconds of the song
+    playPreview(false);                 // a few seconds of the song
     if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
   }
 }
@@ -625,10 +821,12 @@ if (alreadyRevealed && !locked) {
   const begin = () => {
     setupCanvas();
     if (!locked) {
+      canvas.style.cursor = "none";     // the paw replaces the mouse arrow
       canvas.addEventListener("pointerdown", down);
       canvas.addEventListener("pointermove", move, { passive: false });
       canvas.addEventListener("pointerup", up);
       canvas.addEventListener("pointercancel", up);
+      canvas.addEventListener("pointerleave", () => { if (!drawing) hidePaw(); });
       canvas.addEventListener("touchstart", initAudio, { passive: true });  // iOS audio unlock
     }
   };
