@@ -154,6 +154,11 @@
 <canvas id="fx"></canvas>
 
 <script>
+// ---------- 0. SETTINGS ----------
+// false = the card is covered again every time the page is opened or refreshed
+// true  = once scratched, the song stays revealed for the rest of that day
+const REMEMBER = false;
+
 // ---------- 1. YOUR SONGS ----------
 // link = the Odesli link (song.link), so you can choose Spotify, Apple Music or Deezer
 // note = optional personal note for that day (leave out for the default text)
@@ -168,7 +173,7 @@ const DEFAULT_NOTE = "A little song for today. Turn it up! 🎶";
 const START = { y: 2026, m: 11, d: 20 };   // 21 December 2026 (month is 0-based)
 
 // ---------- 2. PICK TODAY'S SONG ----------
-// test links: ?day=0 (first song), ?day=5 ... and ?reset to scratch again
+// test links: ?day=0 (first song), ?day=5 ... (works before the start date too)
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const now = new Date();
@@ -183,7 +188,7 @@ if (params.has("reset")) {
   try { Object.keys(localStorage).filter(k => k.startsWith("scratchsong-day-")).forEach(k => localStorage.removeItem(k)); } catch (e) {}
 }
 let alreadyRevealed = false;
-try { alreadyRevealed = localStorage.getItem(storeKey) === "1"; } catch (e) {}
+try { alreadyRevealed = REMEMBER && localStorage.getItem(storeKey) === "1"; } catch (e) {}
 
 const fmt = (d, o) => d.toLocaleDateString("en-GB", o);
 const startDate = new Date(START.y, START.m, START.d);
@@ -347,7 +352,8 @@ function loop() {
   for (const f of flakes) {
     f.y += f.vy; f.ph += 0.012 * f.sw; f.x += Math.sin(f.ph) * 0.5 * f.sw + wind;
     if (f.y > FH + 10) Object.assign(f, newFlake(false));
-    if (f.x > FW + 10) f.x = -10; if (f.x < -10) f.x = FW + 10;
+    if (f.x > FW + 10) f.x = -10;
+    if (f.x < -10) f.x = FW + 10;
     fctx.globalAlpha = f.a;
     fctx.beginPath(); fctx.arc(f.x, f.y, f.r, 0, 6.283); fctx.fill();
   }
@@ -458,7 +464,7 @@ function showDetails() {
 function reveal(silent) {
   if (revealed) return;
   revealed = true; drawing = false; scratchLevel(0);
-  try { localStorage.setItem(storeKey, "1"); } catch (e) {}
+  if (REMEMBER) { try { localStorage.setItem(storeKey, "1"); } catch (e) {} }
   canvas.style.transition = "opacity .6s"; canvas.style.opacity = 0;
   setTimeout(() => { canvas.style.display = "none"; }, 650);
   showDetails();
@@ -474,7 +480,7 @@ function reveal(silent) {
 if (alreadyRevealed && !locked) {
   canvas.style.display = "none"; revealed = true; showDetails();
 } else {
-  const start = () => {
+  const begin = () => {
     setupCanvas();
     if (!locked) {
       canvas.addEventListener("pointerdown", down);
@@ -486,7 +492,7 @@ if (alreadyRevealed && !locked) {
   };
   if (locked) $("hint").style.display = "none";
   const fontsReady = document.fonts ? Promise.race([document.fonts.load("700 20px 'Mountains of Christmas'"), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
-  fontsReady.then(start);
+  fontsReady.then(begin);
 }
 </script>
 </body>
