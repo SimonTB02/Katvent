@@ -4,21 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1b3a">
-<title>Song of the day 🎄</title>
+<title>Katarina's Music Advent 🎄</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --gold:#f6d78b; --gold2:#c99a3d; --red:#d8343f; }
+  :root { --gold:#f6d78b; --gold2:#c99a3d; --red:#d8343f; --ground:215px; }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
   body {
-    min-height: 100vh; min-height: 100dvh;
-    background: radial-gradient(120% 80% at 50% 0%, #1f3f77 0%, #0e2147 45%, #070f26 100%);
+    min-height: 100vh; min-height: 100dvh; background: #070f26;
     color: #fff; font-family: 'Nunito', system-ui, -apple-system, sans-serif;
     overflow-x: hidden; -webkit-tap-highlight-color: transparent;
     -webkit-user-select: none; user-select: none;
   }
+
+  /* night sky (fixed, so it never stretches with the page) */
+  .sky { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(120% 80% at 50% 0%, #1f3f77 0%, #0e2147 45%, #070f26 100%); }
 
   /* twinkling stars */
   .stars { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .8;
@@ -50,18 +53,17 @@
   #mute:active { transform: scale(.92); }
 
   main { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center;
-    min-height: 100vh; min-height: 100dvh;
-    padding: calc(env(safe-area-inset-top) + 72px) 20px 0; }
+    padding: calc(env(safe-area-inset-top) + 64px) 20px calc(env(safe-area-inset-bottom) + var(--ground) + 24px); }
 
-  .eyebrow { font-weight: 800; letter-spacing: .18em; text-transform: uppercase; font-size: 12px; color: var(--gold); opacity: .9; }
-  h1 { margin: 6px 0 2px; font-family: 'Mountains of Christmas', cursive; font-size: clamp(44px, 13vw, 64px);
+  .eyebrow { font-weight: 800; letter-spacing: .16em; text-transform: uppercase; font-size: 12px; color: var(--gold); opacity: .9; text-align: center; }
+  h1 { margin: 6px 0 2px; font-family: 'Mountains of Christmas', cursive; font-size: clamp(38px, 11.5vw, 54px);
     line-height: 1.05; text-align: center;
     background: linear-gradient(180deg, #fff 20%, var(--gold) 100%); -webkit-background-clip: text; background-clip: text;
     -webkit-text-fill-color: transparent; filter: drop-shadow(0 4px 14px rgba(0,0,0,.35)); }
-  .date { font-size: 15px; color: #cdd8f0; margin-bottom: 26px; }
+  .date { font-size: 15px; color: #cdd8f0; margin-bottom: 24px; }
 
   /* the card */
-  .frame { position: relative; width: min(86vw, 360px); padding: 9px; border-radius: 28px;
+  .frame { position: relative; width: min(78vw, 330px); padding: 9px; border-radius: 28px;
     background: linear-gradient(135deg, #fbe9b4, #c99a3d 45%, #f9e3a3 70%, #b8862e);
     box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 60px rgba(246,215,139,.25); }
   .frame.pop { animation: framePop .7s cubic-bezier(.2,1.4,.4,1); }
@@ -84,13 +86,13 @@
   @keyframes wiggle { 0%,100% { transform: translate(-50%, 0) } 50% { transform: translate(-30%, -14px) } }
 
   /* revealed info */
-  .info { text-align: center; margin-top: 26px; max-width: 340px; opacity: 0; transform: translateY(14px);
+  .info { text-align: center; margin-top: 24px; max-width: 340px; opacity: 0; transform: translateY(14px);
     transition: opacity .7s .2s, transform .7s .2s; min-height: 64px; }
   .info.show { opacity: 1; transform: none; }
   #title { font-size: clamp(24px, 7vw, 30px); font-weight: 800; line-height: 1.15; text-shadow: 0 2px 12px rgba(0,0,0,.4); }
   #artist { margin-top: 4px; font-size: 17px; color: var(--gold); font-weight: 700; }
 
-  #play { display: none; margin-top: 22px; padding: 16px 34px; border-radius: 999px; text-decoration: none;
+  #play { display: none; margin-top: 20px; padding: 16px 34px; border-radius: 999px; text-decoration: none;
     font-weight: 800; font-size: 18px; color: #fff; letter-spacing: .02em;
     background: linear-gradient(180deg, #ef4b57, var(--red)); border: 2px solid var(--gold);
     box-shadow: 0 8px 24px rgba(216,52,63,.5), inset 0 1px 0 rgba(255,255,255,.4); }
@@ -113,23 +115,33 @@
   #note.show { display: block; animation: fadeUp .8s .8s both; }
   @keyframes fadeUp { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
 
-  .countdown { margin: 26px 0 40px; font-size: 13px; color: #a9b8d8; text-align: center; }
+  .countdown { margin-top: 24px; font-size: 13px; color: #a9b8d8; text-align: center; }
   .countdown b { color: var(--gold); font-variant-numeric: tabular-nums; }
 
-  /* snowy ground with the cat (scrolls with the page) */
-  .ground { position: relative; flex: none; align-self: stretch; margin: auto -20px 0; height: 250px; }
-  .hillsbg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  /* snowy ground with the cat: pinned to the bottom of the screen */
+  .ground { position: fixed; left: 0; right: 0; bottom: 0; height: var(--ground); z-index: 3; pointer-events: none;
+    background: linear-gradient(to bottom, rgba(7,15,38,0), rgba(7,15,38,.97) 40px, #070f26 100%); }
+  .hillsbg { position: absolute; left: 0; right: 0; bottom: 0; height: 110px; overflow: hidden; }
   .hillsbg::before, .hillsbg::after { content: ''; position: absolute; border-radius: 50%; }
   .hillsbg::before { left: -25%; bottom: -70px; width: 85%; height: 140px; background: linear-gradient(#f2f6ff, #cfdcf5); }
   .hillsbg::after  { right: -30%; bottom: -80px; width: 95%; height: 150px; background: linear-gradient(#ffffff, #dbe6fb); }
-  .ground i { position: absolute; font-style: normal; z-index: 1; font-size: 34px; pointer-events: none; filter: drop-shadow(0 3px 3px rgba(0,0,0,.3)); }
+  .ground i { position: absolute; font-style: normal; z-index: 1; font-size: 34px; filter: drop-shadow(0 3px 3px rgba(0,0,0,.3)); }
 
-  .cat { position: absolute; left: 50%; bottom: 22px; width: min(62vw, 240px); transform: translateX(-50%); z-index: 2;
-    opacity: 0; transition: opacity .8s; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(0,0,0,.3)); }
+  .cat { position: absolute; left: 50%; bottom: 40px; width: min(40vw, 150px); transform: translateX(-50%); z-index: 2;
+    opacity: 0; transition: opacity .8s; }
   .cat.ready { opacity: 1; }
-  .cat canvas { display: block; width: 100%; height: auto; }
+  .cat canvas { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 8px rgba(0,0,0,.3)); }
   .breathe { transform-origin: 50% 100%; animation: breathe 4.2s ease-in-out infinite; }
   @keyframes breathe { 0%,100% { transform: scale(1, 1) } 50% { transform: scale(1.012, 1.04) } }
+
+  /* speech bubble above the cat */
+  .bubble { position: absolute; left: -10px; bottom: calc(100% + 8px); padding: 9px 15px; border-radius: 18px;
+    background: #fff; color: #3a2e2e; font: 800 15px 'Nunito', sans-serif; white-space: nowrap;
+    box-shadow: 0 6px 16px rgba(0,0,0,.35); opacity: 0; transform: translateY(10px) scale(.6); transform-origin: 26px 100%; }
+  .bubble::after { content: ''; position: absolute; left: 22px; bottom: -8px; border-style: solid;
+    border-width: 9px 8px 0; border-color: #fff transparent transparent; }
+  .bubble.show { animation: bubblePop .55s .9s both cubic-bezier(.2,1.5,.4,1); }
+  @keyframes bubblePop { to { opacity: 1; transform: none } }
 
   #fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; }
 
@@ -139,18 +151,25 @@
     filter: drop-shadow(0 3px 5px rgba(0,0,0,.45)); }
   #paw.on { opacity: 1; }
 
+  /* short phones: smaller cat so the card has more room */
+  @media (max-height: 720px) {
+    :root { --ground: 176px; }
+    .cat { width: min(30vw, 115px); bottom: 34px; }
+    .bubble { font-size: 13px; padding: 7px 12px; }
+  }
   @media (prefers-reduced-motion: reduce) { .hint, .bulb, .stars, .breathe { animation: none; } }
 </style>
 </head>
 <body>
 
+<div class="sky"></div>
 <div class="stars"></div>
 <div class="lights" id="lights"></div>
 <button id="mute" aria-label="Sound on or off">🔊</button>
 
 <main>
   <div class="eyebrow" id="eyebrow"></div>
-  <h1>Today's song</h1>
+  <h1>Katarina's<br>Music Advent</h1>
   <div class="date" id="dateLabel"></div>
 
   <div class="frame" id="frame">
@@ -173,16 +192,19 @@
   <button id="replay" type="button">🎧 Hear the preview again</button>
   <div id="note"></div>
   <div class="countdown" id="countdown"></div>
-
-  <div class="ground">
-    <div class="hillsbg"></div>
-    <i style="left:6%;bottom:38px">🎄</i>
-    <i style="left:15%;bottom:30px;font-size:26px">🎄</i>
-    <i style="right:9%;bottom:42px;font-size:40px">🎄</i>
-    <i style="right:20%;bottom:28px;font-size:28px">⛄</i>
-    <div class="cat" id="catWrap"><div class="breathe"><canvas id="cat"></canvas></div></div>
-  </div>
 </main>
+
+<div class="ground">
+  <div class="hillsbg"></div>
+  <i style="left:6%;bottom:38px">🎄</i>
+  <i style="left:15%;bottom:30px;font-size:26px">🎄</i>
+  <i style="right:9%;bottom:42px;font-size:40px">🎄</i>
+  <i style="right:20%;bottom:28px;font-size:28px">⛄</i>
+  <div class="cat" id="catWrap">
+    <div class="bubble" id="bubble">Pongo approved!</div>
+    <div class="breathe"><canvas id="cat"></canvas></div>
+  </div>
+</div>
 
 <canvas id="fx"></canvas>
 
@@ -210,10 +232,12 @@
 const REMEMBER = false;
 
 // Preview: a short clip that plays when the card is revealed
-const PREVIEW_ON      = true;   // false = no preview at all
-const PREVIEW_SECONDS = 8;      // length of the clip (previews are 30 s long, so max about 25)
-const PREVIEW_START   = 0;      // start second in the 30 s preview (try 10 or 15 for a livelier part)
-const PREVIEW_DELAY   = 0.9;    // seconds to wait after the reveal jingle
+const PREVIEW_ON       = true;  // false = no preview at all
+const PREVIEW_SECONDS  = 8;     // length of the clip (previews are 30 s long, so max about 25)
+const PREVIEW_START    = 0;     // start second in the 30 s preview (try 10 or 15 for a livelier part)
+const PREVIEW_DELAY    = 0.9;   // seconds to wait after the reveal jingle
+const PREVIEW_FADE_IN  = 1.2;   // seconds of fade-in
+const PREVIEW_FADE_OUT = 2.2;   // seconds of fade-out
 
 // The cat picture, saved next to index.html
 const CAT_IMAGE = "cat.png";
@@ -252,7 +276,7 @@ const NOTES = {
   // 2: "Another note for day 2.",
 };
 const DEFAULT_NOTE = "A little song for today. Turn it up! 🎶";
-const START = { y: 2026, m: 11, d: 20 };   // 21 December 2026 (month is 0-based)
+const START = { y: 2026, m: 11, d: 21 };   // 21 December 2026 (month is 0-based)
 
 // ---------- 2. PICK TODAY'S SONG ----------
 // test links: ?day=0 (first song), ?day=5 ... (works before the start date too)
@@ -333,40 +357,94 @@ async function findPreview(m) {
   return null;
 }
 
+// Two ways to play the clip:
+//  A) Web Audio (preferred): the clip is downloaded and decoded, so the fades work on every device, also iPhone.
+//     This only works when the audio server allows it (CORS). If not, we use B automatically.
+//  B) A normal audio element with a volume fade (works on desktop and Android; iPhone ignores the volume).
 const pv = new Audio();
 pv.preload = "auto"; pv.setAttribute("playsinline", "");
-let pvUrl = null, pvPrimed = false, pvTimer = null, pvStop = null, pvFade = null;
+let pvUrl = null, pvPrimed = false, pvLive = false, pvTimer = null, pvFade = null, pvSrc = null;
+let pvBytes = null, pvBuffer = null, pvDecoding = false;
 
 function pvSet() { if (pv.getAttribute("src") !== pvUrl) pv.src = pvUrl; }
-// first touch on the card: start the clip silently, so the browser lets us unmute it later
+// first touch on the card: start the clip silently, so the browser lets us unmute it later (path B)
 function primePreview() {
   if (!PREVIEW_ON || pvPrimed || !pvUrl) return;
   pvPrimed = true; pvSet(); pv.loop = true; pv.muted = true;
   pv.play().catch(() => { pvPrimed = false; });
 }
-function playPreview(replay) {
-  if (!PREVIEW_ON || !pvUrl) return;
-  clearTimeout(pvTimer); clearTimeout(pvStop); clearInterval(pvFade);
+async function loadBytes(u) {
+  try {
+    const r = await fetch(u, { mode: "cors" });
+    if (!r.ok) return;
+    pvBytes = await r.arrayBuffer();
+    decodePreview();
+  } catch (e) { /* no CORS: path B is used */ }
+}
+function decodePreview() {
+  if (!pvBytes || pvBuffer || pvDecoding || !actx) return;
+  pvDecoding = true;
+  const ok = b => { pvBuffer = b; pvDecoding = false; };
+  const no = () => { pvDecoding = false; pvBytes = null; };
+  try {
+    const p = actx.decodeAudioData(pvBytes.slice(0), ok, no);   // callbacks for older Safari
+    if (p && p.then) p.then(ok, no);
+  } catch (e) { no(); }
+}
+function stopPreview(pauseElement) {
+  clearTimeout(pvTimer); clearInterval(pvFade);
+  if (pvSrc) { try { pvSrc.stop(); } catch (e) {} pvSrc = null; }
+  pvLive = false;
+  if (pauseElement) pv.pause();
+}
+function playBuffer(delay) {
+  const t0 = actx.currentTime + delay;
+  const len = Math.max(1, Math.min(PREVIEW_SECONDS, pvBuffer.duration - PREVIEW_START));
+  const fi = Math.min(PREVIEW_FADE_IN, len / 2), fo = Math.min(PREVIEW_FADE_OUT, len / 2);
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(1, t0 + fi);
+  g.gain.setValueAtTime(1, t0 + len - fo);
+  g.gain.linearRampToValueAtTime(0, t0 + len);
+  const s = actx.createBufferSource(); s.buffer = pvBuffer;
+  s.connect(g); g.connect(master);          // master = the mute button
+  s.start(t0, PREVIEW_START, len + 0.05);
+  pvSrc = s;
+}
+function playElement(delay) {
   pvTimer = setTimeout(() => {
-    pvSet(); pv.loop = false; pv.muted = muted; pv.volume = 1;
+    pvSet(); pv.loop = false; pv.muted = muted; pv.volume = 0;
     try { pv.currentTime = PREVIEW_START; } catch (e) {}
     pv.play().catch(() => {});
-    pvStop = setTimeout(() => {     // fade out the last 0.6 s (iOS ignores volume and just stops)
+    pvLive = true;
+    const t0 = performance.now(), total = PREVIEW_SECONDS * 1000, fi = PREVIEW_FADE_IN * 1000, fo = PREVIEW_FADE_OUT * 1000;
+    pvFade = setInterval(() => {
+      const t = performance.now() - t0;
+      if (t >= total) { clearInterval(pvFade); pv.pause(); pv.volume = 1; pvLive = false; return; }
       let v = 1;
-      pvFade = setInterval(() => { v -= 0.1; if (v <= 0) { clearInterval(pvFade); pv.pause(); pv.volume = 1; } else pv.volume = v; }, 60);
-    }, Math.max(0, PREVIEW_SECONDS - 0.6) * 1000);
-  }, replay ? 0 : PREVIEW_DELAY * 1000);
+      if (t < fi) v = t / fi;
+      if (t > total - fo) v = Math.min(v, (total - t) / fo);
+      pv.volume = Math.max(0, Math.min(1, v));
+    }, 50);
+  }, delay * 1000);
+}
+function playPreview(replay) {
+  if (!PREVIEW_ON) return;
+  stopPreview(false);
+  const delay = replay ? 0.05 : PREVIEW_DELAY;
+  if (pvBuffer && actx && master) { pv.pause(); playBuffer(delay); return; }
+  if (pvUrl) playElement(delay);
 }
 function previewReady() { if (revealed) $("replay").classList.add("show"); }
-$("replay").addEventListener("click", () => { initAudio(); playPreview(true); });
-document.addEventListener("visibilitychange", () => { if (document.hidden) pv.pause(); });
+$("replay").addEventListener("click", () => { initAudio(); decodePreview(); playPreview(true); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) stopPreview(true); });
 
 // ---------- 2c. FILL THE PAGE ----------
 if (locked) {
   $("eyebrow").textContent = "Coming soon";
   $("dateLabel").textContent = "The first song opens on " + fmt(startDate, { day: "numeric", month: "long" });
 } else {
-  $("eyebrow").textContent = "Song " + (index + 1) + " of " + songs.length;
+  $("eyebrow").textContent = "Today's song · " + (index + 1) + " of " + songs.length;
   $("dateLabel").textContent = fmt(new Date(START.y, START.m, START.d + days), { weekday: "long", day: "numeric", month: "long" });
   $("play").href = song.link;
   $("note").textContent = NOTES[index + 1] || DEFAULT_NOTE;
@@ -382,7 +460,7 @@ if (locked) {
       $("artist").textContent = "Tap play to listen";
       $("card").classList.add("noimg");
     }
-    if (PREVIEW_ON) findPreview(m).then(u => { if (u) { pvUrl = u; previewReady(); } });
+    if (PREVIEW_ON) findPreview(m).then(u => { if (u) { pvUrl = u; previewReady(); loadBytes(u); } });
   });
 }
 
@@ -579,11 +657,11 @@ $("mute").addEventListener("click", () => {
   $("mute").textContent = muted ? "🔇" : "🔊";
   initAudio();
   if (master) master.gain.setTargetAtTime(muted ? 0 : 1, actx.currentTime, 0.02);
-  if (!pvPrimed || pvStop) pv.muted = muted;
+  if (!pvPrimed || pvLive) pv.muted = muted;
   if (!muted && actx) bell(1318, 0, 1, 0.12);
 });
 
-// ---------- 6. SNOW + CONFETTI + PAW TRAIL ----------
+// ---------- 6. SNOW + CONFETTI ----------
 const fx = $("fx"), fctx = fx.getContext("2d");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let FW = 0, FH = 0, flakes = [], bits = [];
@@ -619,30 +697,6 @@ function fleck(x, y) {
     life: 1, decay: 0.03, size: 2 + Math.random() * 3, c: Math.random() < .5 ? "#e4e8f1" : "#b9c0d0", shape: "r", rot: Math.random() * 6, vr: .3 });
 }
 
-// paw prints left behind while scratching, they fade out one by one after you let go
-const trail = [];
-let trailDist = 0, sumX = 0, sumY = 0, side = 1, lastC = null;
-function addPrint(x, y, rot) {
-  const t = performance.now();
-  trail.push({ x, y, rot, size: 24, born: t, fade: null });
-  const live = trail.filter(p => p.fade == null);
-  if (live.length > 30) live[0].fade = t;        // very long scratches: oldest prints fade early
-}
-function fadeTrail() {
-  const t = performance.now(); let i = 0;
-  trail.forEach(p => { if (p.fade == null) { p.fade = t + 250 + i * 35; i++; } });
-}
-function drawPrint(p, a) {
-  const s = p.size;
-  fctx.save(); fctx.translate(p.x, p.y); fctx.rotate(p.rot); fctx.globalAlpha = a;
-  fctx.fillStyle = "#f4a3b4"; fctx.strokeStyle = "rgba(255,255,255,.95)"; fctx.lineWidth = s * .08;
-  fctx.beginPath(); fctx.ellipse(0, s * .2, s * .3, s * .26, 0, 0, 6.283); fctx.fill(); fctx.stroke();
-  [[-.34, -.12, -.35], [-.12, -.34, -.1], [.12, -.34, .1], [.34, -.12, .35]].forEach(([tx, ty, r]) => {
-    fctx.beginPath(); fctx.ellipse(tx * s, ty * s, s * .12, s * .16, r, 0, 6.283); fctx.fill(); fctx.stroke();
-  });
-  fctx.restore();
-}
-
 let wind = 0;
 function loop() {
   fctx.clearRect(0, 0, FW, FH);
@@ -664,13 +718,6 @@ function loop() {
     fctx.fillStyle = b.c;
     if (b.shape === "c") { fctx.beginPath(); fctx.arc(b.x, b.y, b.size / 2, 0, 6.283); fctx.fill(); }
     else { fctx.save(); fctx.translate(b.x, b.y); fctx.rotate(b.rot); fctx.fillRect(-b.size / 2, -b.size / 4, b.size, b.size / 2); fctx.restore(); }
-  }
-  const tn = performance.now();
-  for (let i = trail.length - 1; i >= 0; i--) {
-    const p = trail[i];
-    let a = 0.9 * Math.min(1, (tn - p.born) / 120);
-    if (p.fade != null) { const k = (tn - p.fade) / 1000; if (k >= 1) { trail.splice(i, 1); continue; } if (k > 0) a *= 1 - k; }
-    drawPrint(p, a);
   }
   fctx.globalAlpha = 1; fctx.fillStyle = "#fff";
   requestAnimationFrame(loop);
@@ -743,11 +790,11 @@ function hidePaw() { paw.classList.remove("on"); }
 function down(e) {
   if (revealed) return;
   initAudio();
-  primePreview();                       // unlock the preview clip on this touch
+  decodePreview();                      // get the preview ready for the reveal (Web Audio)
+  primePreview();                       // unlock the preview clip on this touch (fallback)
   drawing = true; pressed = true;
   try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   last = pt(e); lastT = performance.now();
-  lastC = { x: e.clientX, y: e.clientY }; trailDist = 0; sumX = sumY = 0;
   pawTo(e); paw.classList.add("on");
   hideHint(); stroke(last, last); scratchLevel(0.4, 0.5);
   fleck(e.clientX, e.clientY);
@@ -765,22 +812,11 @@ function move(e) {
   scratchLevel(Math.min(1, 0.25 + speed * 0.9), speed);
   if (speed > 0.15) fleck(e.clientX, e.clientY);
   last = p; lastT = t;
-
-  // paw prints along the path, alternating left and right
-  const cdx = e.clientX - lastC.x, cdy = e.clientY - lastC.y;
-  lastC = { x: e.clientX, y: e.clientY };
-  trailDist += Math.hypot(cdx, cdy); sumX += cdx; sumY += cdy;
-  if (trailDist >= 46) {
-    const len = Math.hypot(sumX, sumY) || 1, nx = -sumY / len, ny = sumX / len;
-    addPrint(e.clientX + nx * side * 10, e.clientY + ny * side * 10, Math.atan2(sumX, -sumY));
-    side *= -1; trailDist = 0; sumX = sumY = 0;
-  }
   if (t - lastCheck > 250) { lastCheck = t; checkProgress(); }
 }
 function up(e) {
   if (!drawing) return;
   drawing = false; pressed = false; scratchLevel(0);
-  fadeTrail();
   checkProgress();
   if (!e || e.pointerType !== "mouse" || !canvas.matches(":hover")) hidePaw();
   else if (e) pawTo(e);
@@ -794,13 +830,14 @@ function checkProgress() {
 }
 function showDetails() {
   $("info").classList.add("show"); $("play").classList.add("show"); $("playsub").classList.add("show"); $("note").classList.add("show");
+  $("bubble").classList.add("show");     // "Pongo approved!"
   $("hint").classList.add("gone");
   if (pvUrl) $("replay").classList.add("show");
 }
 function reveal(silent) {
   if (revealed) return;
   revealed = true; drawing = false; pressed = false; scratchLevel(0);
-  hidePaw(); fadeTrail();
+  hidePaw();
   if (REMEMBER) { try { localStorage.setItem(storeKey, "1"); } catch (e) {} }
   canvas.style.transition = "opacity .6s"; canvas.style.opacity = 0;
   setTimeout(() => { canvas.style.display = "none"; }, 650);
@@ -810,7 +847,7 @@ function reveal(silent) {
     const r = card.getBoundingClientRect();
     burst(r.left + r.width / 2, r.top + r.height / 2, reduce ? 40 : 170);
     jingle();
-    playPreview(false);                 // a few seconds of the song
+    playPreview(false);                 // a few seconds of the song, with fades
     if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
   }
 }
