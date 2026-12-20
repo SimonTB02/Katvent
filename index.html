@@ -231,6 +231,9 @@
 // true  = once scratched, the song stays revealed for the rest of that day
 const REMEMBER = false;
 
+// iPhone: true = sound also plays when the phone's silent switch is on (needs iOS 16.4 or newer)
+const IGNORE_SILENT_SWITCH = true;
+
 // Preview: a short clip that plays when the card is revealed
 const PREVIEW_ON       = true;  // false = no preview at all
 const PREVIEW_SECONDS  = 8;     // length of the clip (previews are 30 s long, so max about 25)
@@ -365,13 +368,17 @@ const pv = new Audio();
 pv.preload = "auto"; pv.setAttribute("playsinline", "");
 let pvUrl = null, pvPrimed = false, pvLive = false, pvTimer = null, pvFade = null, pvSrc = null;
 let pvBytes = null, pvBuffer = null, pvDecoding = false;
+let unlockedOnce = false;     // true after the first real tap (finger lifted / click)
+let pendingSound = false;     // the card was revealed before the iPhone allowed sound: play at the next tap
+let pendingPreview = false;   // the iPhone refused the preview: try again at the next tap
 
 function pvSet() { if (pv.getAttribute("src") !== pvUrl) pv.src = pvUrl; }
-// first touch on the card: start the clip silently, so the browser lets us unmute it later (path B)
+// start the clip silently on a real tap, so the browser lets us unmute it later (path B)
 function primePreview() {
   if (!PREVIEW_ON || pvPrimed || !pvUrl) return;
   pvPrimed = true; pvSet(); pv.loop = true; pv.muted = true;
-  pv.play().catch(() => { pvPrimed = false; });
+  const p = pv.play();
+  if (p && p.catch) p.catch(() => { pvPrimed = false; });
 }
 async function loadBytes(u) {
   try {
@@ -415,7 +422,8 @@ function playElement(delay) {
   pvTimer = setTimeout(() => {
     pvSet(); pv.loop = false; pv.muted = muted; pv.volume = 0;
     try { pv.currentTime = PREVIEW_START; } catch (e) {}
-    pv.play().catch(() => {});
+    const p = pv.play();
+    if (p && p.catch) p.catch(() => { pendingPreview = true; });   // iPhone said no: retry at the next tap
     pvLive = true;
     const t0 = performance.now(), total = PREVIEW_SECONDS * 1000, fi = PREVIEW_FADE_IN * 1000, fo = PREVIEW_FADE_OUT * 1000;
     pvFade = setInterval(() => {
@@ -460,7 +468,12 @@ if (locked) {
       $("artist").textContent = "Tap play to listen";
       $("card").classList.add("noimg");
     }
-    if (PREVIEW_ON) findPreview(m).then(u => { if (u) { pvUrl = u; previewReady(); loadBytes(u); } });
+    if (PREVIEW_ON) findPreview(m).then(u => {
+      if (u) {
+        pvUrl = u; previewReady(); loadBytes(u);
+        if (unlockedOnce) { decodePreview(); primePreview(); }   // she already tapped before the preview was found
+      }
+    });
   });
 }
 
@@ -593,6 +606,9 @@ let muted = false;
 try { muted = localStorage.getItem("scratchsong-muted") === "1"; } catch (e) {}
 $("mute").textContent = muted ? "🔇" : "🔊";
 
+// iPhone: treat the page as "playback" audio, so the silent switch does not mute it
+if (IGNORE_SILENT_SWITCH) { try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {} }
+
 function initAudio() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
@@ -614,7 +630,8 @@ function initAudio() {
     src.connect(hp); hp.connect(noiseFilter); noiseFilter.connect(noiseGain); noiseGain.connect(master);
     src.start();
   }
-  if (actx.state === "suspended") actx.resume();
+  // "suspended" at the start, "interrupted" after a call or notification on iPhone
+  if (actx.state !== "running") { try { const p = actx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
 }
 function scratchLevel(v, speed) {
   if (!actx) return;
@@ -660,6 +677,29 @@ $("mute").addEventListener("click", () => {
   if (!pvPrimed || pvLive) pv.muted = muted;
   if (!muted && actx) bell(1318, 0, 1, 0.12);
 });
+
+// ---------- 5b. iPHONE AUDIO UNLOCK ----------
+// iOS only allows sound after a real tap, which means the moment a finger LIFTS (touchend) or a click.
+// A finger touching down or moving does not count. So we unlock on every touchend / click anywhere on the page.
+// If the card gets revealed before that (one long stroke), the sounds wait and play when the finger lifts.
+let silentDone = false;
+function unlockAudio() {
+  initAudio();                                   // create / resume the audio engine
+  if (actx && !silentDone) {                     // play one silent sample, this fully opens the audio on iOS
+    silentDone = true;
+    try { const s = actx.createBufferSource(); s.buffer = actx.createBuffer(1, 1, 22050); s.connect(actx.destination); s.start(0); } catch (e) {}
+  }
+  decodePreview();                               // prepare the preview (Web Audio)
+  primePreview();                                // prepare the preview (audio element, fallback)
+}
+function playRevealSound() { jingle(); playPreview(false); }
+function onTap() {
+  unlockedOnce = true;
+  unlockAudio();
+  if (pendingSound && revealed) { pendingSound = false; pendingPreview = false; playRevealSound(); }
+  else if (pendingPreview) { pendingPreview = false; playPreview(true); }
+}
+["touchend", "click"].forEach(ev => document.addEventListener(ev, onTap, { capture: true, passive: true }));
 
 // ---------- 6. SNOW + CONFETTI ----------
 const fx = $("fx"), fctx = fx.getContext("2d");
@@ -789,9 +829,9 @@ function hidePaw() { paw.classList.remove("on"); }
 
 function down(e) {
   if (revealed) return;
-  initAudio();
-  decodePreview();                      // get the preview ready for the reveal (Web Audio)
-  primePreview();                       // unlock the preview clip on this touch (fallback)
+  initAudio();                          // works at once on desktop and Android; iPhone waits for the first tap (see 5b)
+  decodePreview();
+  primePreview();
   drawing = true; pressed = true;
   try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   last = pt(e); lastT = performance.now();
@@ -846,8 +886,9 @@ function reveal(silent) {
     $("frame").classList.add("pop");
     const r = card.getBoundingClientRect();
     burst(r.left + r.width / 2, r.top + r.height / 2, reduce ? 40 : 170);
-    jingle();
-    playPreview(false);                 // a few seconds of the song, with fades
+    initAudio();
+    if (actx && actx.state === "running") playRevealSound();   // audio is open: jingle + preview with fades
+    else pendingSound = true;                                  // iPhone still waiting for a tap: play when the finger lifts
     if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
   }
 }
@@ -864,7 +905,6 @@ if (alreadyRevealed && !locked) {
       canvas.addEventListener("pointerup", up);
       canvas.addEventListener("pointercancel", up);
       canvas.addEventListener("pointerleave", () => { if (!drawing) hidePaw(); });
-      canvas.addEventListener("touchstart", initAudio, { passive: true });  // iOS audio unlock
     }
   };
   if (locked) $("hint").style.display = "none";
