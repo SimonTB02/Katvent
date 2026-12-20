@@ -2,21 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1b3a">
 <title>Katarina's Music Advent 🎄</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
-  /* --k = scene scale, set by the script from the screen size (phone about 0.9, desktop up to 1.6) */
-  :root { --gold:#f6d78b; --gold2:#c99a3d; --red:#d8343f; --k:1; --ground:calc(215px * var(--k)); }
+  /* --k = scene scale, set by the script from the screen size (phone about 0.9, desktop up to 1.6)
+     --p = scroll progress 0..1, set by the script (drives the parallax) */
+  :root { --gold:#f6d78b; --gold2:#c99a3d; --red:#d8343f; --k:1; --p:0; --ground:calc(215px * var(--k)); }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
+  html { overflow-x: hidden; overscroll-behavior-y: none; }
   body {
     min-height: 100vh; min-height: 100dvh; background: #070f26;
     color: #fff; font-family: 'Nunito', system-ui, -apple-system, sans-serif;
-    overflow-x: hidden; -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden; max-width: 100%; -webkit-tap-highlight-color: transparent;
     -webkit-user-select: none; user-select: none;
   }
 
@@ -24,8 +26,9 @@
   .sky { position: fixed; inset: 0; z-index: 0; pointer-events: none;
     background: radial-gradient(120% 80% at 50% 0%, #1f3f77 0%, #0e2147 45%, #070f26 100%); }
 
-  /* twinkling stars */
-  .stars { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .8;
+  /* twinkling stars (a bit taller than the screen, so they can drift with the scroll without ever showing an edge) */
+  .stars { position: fixed; left: 0; right: 0; top: -60px; bottom: -60px; z-index: 0; pointer-events: none; opacity: .8;
+    transform: translateY(calc(var(--p) * -28px)); will-change: transform;
     background-image:
       radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent),
       radial-gradient(1px 1px at 28% 8%, #fff, transparent),
@@ -41,7 +44,7 @@
   @keyframes twinkleBg { from { opacity: .35 } to { opacity: .9 } }
 
   /* christmas lights */
-  .lights { position: fixed; top: 0; left: 0; right: 0; height: 60px; z-index: 4; pointer-events: none; }
+  .lights { position: fixed; top: 0; left: 0; right: 0; height: 60px; z-index: 4; pointer-events: none; overflow: hidden; }
   .lights svg { display: block; }
   .bulb { animation: glow 2s ease-in-out infinite; }
   @keyframes glow { 0%,100% { opacity: 1 } 50% { opacity: .3 } }
@@ -127,13 +130,14 @@
 
   /* ---------- THE SCENE: pinned to the bottom of the screen, with parallax on scroll ---------- */
   .scene { position: fixed; left: 0; right: 0; bottom: 0; height: var(--ground); z-index: 3;
-    pointer-events: none; overflow: hidden; --p: 0; }
+    pointer-events: none; overflow: hidden; }
   .scenefade { position: absolute; inset: 0;
     background: linear-gradient(to bottom, rgba(7,15,38,0), rgba(7,15,38,.97) calc(40px * var(--k)), #070f26 100%); }
   .hill { position: absolute; left: 0; bottom: 0; width: 100%; height: calc(80px * var(--k)); display: block; }
 
   /* a sprite = a cropped part of a png. --h height, --cx offset from the centre, --rest height above the bottom,
-     --tr how far it rises while scrolling (parallax). All of them are multiplied by --k. */
+     --tr how far it rises while scrolling (parallax). All of them are multiplied by --k.
+     The numbers are chosen so the bottom edge of every sprite always stays behind a snow hill. */
   .sp { position: absolute; left: calc(50% + var(--cx) * var(--k) * 1px); bottom: calc(var(--rest) * var(--k) * 1px);
     height: calc(var(--h) * var(--k) * 1px); aspect-ratio: var(--ar);
     transform: translate(-50%, calc(var(--tr, 0) * var(--p) * var(--k) * -1px)); will-change: transform; }
@@ -142,14 +146,17 @@
   /* where the picture sits inside each png (percentages, so any file size with the same proportions works) */
   .s-mtn   img { width: 100%;     left: 0;         top: -32.865%; }
   .s-cath  img { width: 128.763%; left: -18.331%;  top: -5.044%; }
-  .s-huts  img { width: 104.174%; left: -2.087%;   top: -56.776%; }
+  .s-huts  img { width: 104.174%; left: -2.087%;   top: -58.696%; }
   .s-trL   img { width: 206.623%; left: -1.159%;   top: -18.513%; }
   .s-trR   img { width: 212.606%; left: -110.903%; top: -23.510%; }
-  /* the mountain fades out at its sides and bottom, so it melts into the sky and the snow */
-  .s-mtn { -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+  .s-stA   img { width: 353.541%; left: -26.912%;  top: -49.789%; }
+  .s-stB   img { width: 381.651%; left: -139.755%; top: -41.685%; }
+  .s-stC   img { width: 348.603%; left: -222.626%; top: -42.886%; }
+  /* the mountain fades out at its sides (not at the bottom: the snow hills cover the bottom) */
+  .s-mtn, .s-mtnfill { -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
            mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent); }
-  .s-mtn .in { -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent);
-               mask-image: linear-gradient(to bottom, #000 78%, transparent); }
+  /* a soft snow base behind the mountain: if its lower part is see-through anywhere, you see snow and never the dark sky */
+  .s-mtnfill .in { background: linear-gradient(to bottom, rgba(233,240,252,0), #e3ebfa 45%, #cfdcf5); }
 
   .snowman { position: absolute; left: calc(50% + 168px * var(--k)); bottom: calc(8px * var(--k)); transform: translateX(-50%);
     font-style: normal; font-size: calc(24px * var(--k)); line-height: 1; filter: drop-shadow(0 3px 3px rgba(0,0,0,.3)); }
@@ -183,7 +190,7 @@
     filter: drop-shadow(0 3px 5px rgba(0,0,0,.45)); }
   #paw.on { opacity: 1; }
 
-  @media (prefers-reduced-motion: reduce) { .hint, .bulb, .stars, .breathe { animation: none; } .sp { will-change: auto; } }
+  @media (prefers-reduced-motion: reduce) { .hint, .bulb, .stars, .breathe { animation: none; } .sp, .stars { will-change: auto; } }
 </style>
 </head>
 <body>
@@ -231,9 +238,10 @@
   </svg>
 
   <!-- far layers (they move the most while scrolling) -->
-  <div class="sp s-mtn"  style="--ar:2.19332;--h:150;--cx:-175;--rest:-6;--tr:22"><div class="in"><img src="sljeme.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
-  <div class="sp s-cath" style="--ar:0.65082;--h:150;--cx:150;--rest:26;--tr:8"><div class="in"><img src="cath.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
-  <div class="sp s-huts" style="--ar:2.79907;--h:70;--cx:110;--rest:20;--tr:4"><div class="in"><img src="huts.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
+  <div class="sp s-mtnfill" style="--ar:5.4833;--h:60;--cx:-175;--rest:-8;--tr:26"><div class="in"></div></div>
+  <div class="sp s-mtn"  style="--ar:2.19332;--h:150;--cx:-175;--rest:-8;--tr:26"><div class="in"><img src="sljeme.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
+  <div class="sp s-cath" style="--ar:0.65082;--h:150;--cx:150;--rest:20;--tr:7"><div class="in"><img src="cath.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
+  <div class="sp s-huts" style="--ar:2.89372;--h:68;--cx:110;--rest:18;--tr:5"><div class="in"><img src="huts.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
 
   <!-- front hill -->
   <svg class="hill" viewBox="0 0 400 80" preserveAspectRatio="none">
@@ -242,11 +250,16 @@
   </svg>
 
   <!-- trees on the front hill (the extra ones at the far sides only show on wide screens) -->
-  <div class="sp s-trL" style="--ar:0.9557;--h:62;--cx:-180;--rest:10;--tr:3"><div class="in"><img src="trees.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
-  <div class="sp s-trL" style="--ar:0.9557;--h:78;--cx:-330;--rest:12;--tr:3"><div class="in"><img src="trees.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
-  <div class="sp s-trR" style="--ar:0.97185;--h:70;--cx:340;--rest:12;--tr:3"><div class="in"><img src="trees.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
-  <div class="sp s-trL" style="--ar:0.9557;--h:60;--cx:-500;--rest:12;--tr:3"><div class="in"><img src="trees.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
-  <div class="sp s-trR" style="--ar:0.97185;--h:58;--cx:520;--rest:12;--tr:3"><div class="in"><img src="trees.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
+  <div class="sp s-trL" style="--ar:0.9557;--h:62;--cx:-180;--rest:9;--tr:2"><div class="in"><img src="trees.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
+  <div class="sp s-trL" style="--ar:0.9557;--h:78;--cx:-330;--rest:11;--tr:2"><div class="in"><img src="trees.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
+  <div class="sp s-trR" style="--ar:0.97185;--h:70;--cx:340;--rest:11;--tr:2"><div class="in"><img src="trees.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
+  <div class="sp s-trL" style="--ar:0.9557;--h:60;--cx:-500;--rest:11;--tr:2"><div class="in"><img src="trees.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
+  <div class="sp s-trR" style="--ar:0.97185;--h:58;--cx:520;--rest:11;--tr:2"><div class="in"><img src="trees.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
+
+  <!-- the three stools in front of the market stalls (stools.png, cut into three) -->
+  <div class="sp s-stB" style="--ar:0.72506;--h:23;--cx:104;--rest:23;--tr:3"><div class="in"><img src="stools.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
+  <div class="sp s-stA" style="--ar:0.74473;--h:24;--cx:83;--rest:19;--tr:3"><div class="in"><img src="stools.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
+  <div class="sp s-stC" style="--ar:0.71743;--h:25;--cx:125;--rest:19;--tr:3"><div class="in"><img src="stools.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
 
   <i class="snowman">⛄</i>
 </div>
@@ -298,8 +311,12 @@ const PREVIEW_FADE_OUT = 2.2;   // seconds of fade-out
 // The cat picture, saved next to index.html
 const CAT_IMAGE = "cat.png";
 
-// Scene: how many pixels of scrolling it takes for the parallax to reach its full effect
-const PARALLAX_DISTANCE = 350;
+// Parallax: the scene moves with how far down the page she is (top = no movement, bottom of the page = full movement).
+// PARALLAX_MIN_RANGE: on a short page (before the scratch) the effect is spread over at least this many pixels of scrolling,
+//                     so there it only reaches part of its full effect.
+// PARALLAX_SMOOTH: 0.05 = very floaty, 0.3 = follows the finger closely, 1 = no smoothing.
+const PARALLAX_MIN_RANGE = 240;
+const PARALLAX_SMOOTH    = 0.14;
 
 // ---------- 0b. PONGO'S SPEECH BUBBLES ----------
 // Before the card is scratched: this bubble pops up as soon as she scrolls a little
@@ -355,9 +372,11 @@ const NOTES = {
 const DEFAULT_NOTE = "A little song for today. Turn it up! 🎶";
 const START = { y: 2026, m: 11, d: 20 };   // 21 December 2026 (month is 0-based)
 
-// ---------- 1b. SCENE SIZE + PARALLAX ----------
+// ---------- 1b. SCENE SIZE, PARALLAX, ZOOM LIMIT ----------
 const $ = id => document.getElementById(id);
-const rootEl = document.documentElement, sceneEl = $("scene");
+const rootEl = document.documentElement;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 function setScale() {                       // --k scales the whole scene to the screen
   const vw = innerWidth, vh = innerHeight;
   let k = Math.min(1.6, Math.max(0.8, vw / 400));
@@ -366,14 +385,32 @@ function setScale() {                       // --k scales the whole scene to the
 }
 setScale(); addEventListener("resize", setScale);
 
-let pTick = false;
-function setParallax() {                    // --p = 0 at the top of the page, 1 after scrolling PARALLAX_DISTANCE
-  pTick = false;
-  const p = Math.max(0, Math.min(1, (window.scrollY || 0) / PARALLAX_DISTANCE));
-  sceneEl.style.setProperty("--p", p.toFixed(4));
+// Parallax: --p goes from 0 (top of the page) to 1 (bottom of the page). It is measured against the real page length,
+// so it works best after the scratch, when the page has become longer. It is limited to 0..1, so the layers can never
+// move further than planned (also not with the iPhone bounce at the top or bottom).
+let pNow = 0, lastP = -1;
+function updateParallax() {
+  const se = document.scrollingElement || rootEl;
+  const maxScroll = Math.max(0, se.scrollHeight - innerHeight);
+  const range = Math.max(maxScroll, PARALLAX_MIN_RANGE);
+  const y = Math.max(0, Math.min(maxScroll, window.scrollY || 0));
+  const aim = Math.max(0, Math.min(1, y / range));
+  const s = reduce ? 1 : PARALLAX_SMOOTH;
+  pNow += (aim - pNow) * s;
+  if (Math.abs(aim - pNow) < 0.0006) pNow = aim;
+  pNow = Math.max(0, Math.min(1, pNow));
+  if (pNow !== lastP) { lastP = pNow; rootEl.style.setProperty("--p", pNow.toFixed(4)); }
 }
-addEventListener("scroll", () => { if (!pTick) { pTick = true; requestAnimationFrame(setParallax); } }, { passive: true });
-setParallax();
+updateParallax();
+
+// Zoom: zooming in is fine, but she can't zoom out further than the normal page (the viewport tag has minimum-scale=1).
+// Safari on iPhone does not always follow that tag, so we also stop a pinch-out when the page is not zoomed in.
+const vvScale = () => (window.visualViewport && window.visualViewport.scale) || 1;
+document.addEventListener("gesturechange", e => { if (e.scale < 1 && vvScale() <= 1.01) e.preventDefault(); }, { passive: false });
+document.addEventListener("gesturestart", e => { if (vvScale() <= 1.01) e.preventDefault && e.scale < 1 && e.preventDefault(); }, { passive: false });
+document.addEventListener("touchmove", e => {   // two fingers on a page that is not zoomed in: no zooming out
+  if (e.touches.length > 1 && e.scale !== undefined && e.scale < 1 && vvScale() <= 1.01) e.preventDefault();
+}, { passive: false });
 
 // ---------- 2. PICK TODAY'S SONG ----------
 // test links: ?day=0 (first song), ?day=5 ... (works before the start date too)
@@ -794,9 +831,8 @@ function onTap() {
 }
 ["touchend", "click"].forEach(ev => document.addEventListener(ev, onTap, { capture: true, passive: true }));
 
-// ---------- 6. SNOW + CONFETTI ----------
+// ---------- 6. SNOW + CONFETTI (this loop also drives the parallax) ----------
 const fx = $("fx"), fctx = fx.getContext("2d");
-const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let FW = 0, FH = 0, flakes = [], bits = [];
 function newFlake(rand) {
   const r = Math.random() * 2.6 + 0.8;
@@ -832,6 +868,7 @@ function fleck(x, y) {
 
 let wind = 0;
 function loop() {
+  updateParallax();                      // scene follows the scroll position
   fctx.clearRect(0, 0, FW, FH);
   wind = Math.sin(Date.now() / 4000) * 0.35;
   fctx.fillStyle = "#fff";
