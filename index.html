@@ -97,6 +97,8 @@
   #play.show { display: inline-block; animation: btnPop .6s .5s both cubic-bezier(.2,1.5,.4,1); }
   #play:active { transform: scale(.96); }
   @keyframes btnPop { from { opacity: 0; transform: scale(.6) } to { opacity: 1; transform: scale(1) } }
+  .playsub { display: none; margin-top: 8px; font-size: 12px; color: #a9b8d8; }
+  .playsub.show { display: block; }
 
   #note { display: none; margin-top: 22px; max-width: 340px; padding: 16px 18px; border-radius: 18px; text-align: center;
     font-style: italic; line-height: 1.5; color: #e9eefb; background: rgba(255,255,255,.09);
@@ -146,6 +148,7 @@
   </div>
 
   <a id="play" href="#" target="_blank" rel="noopener">▶ Play this song</a>
+  <div class="playsub" id="playsub">Choose Spotify, Apple Music or Deezer</div>
   <div id="note"></div>
   <div class="countdown" id="countdown"></div>
 </main>
@@ -159,16 +162,39 @@
 // true  = once scratched, the song stays revealed for the rest of that day
 const REMEMBER = false;
 
-// ---------- 1. YOUR SONGS ----------
-// link = the Odesli link (song.link), so you can choose Spotify, Apple Music or Deezer
-// note = optional personal note for that day (leave out for the default text)
-const songs = [
-  { title: "Song 1", artist: "Artist 1", cover: "covers/1.jpg", link: "https://song.link/PLACEHOLDER1", note: "Write something personal here." },
-  { title: "Song 2", artist: "Artist 2", cover: "covers/2.jpg", link: "https://song.link/PLACEHOLDER2" },
-  { title: "Song 3", artist: "Artist 3", cover: "covers/3.jpg", link: "https://song.link/PLACEHOLDER3" },
-  { title: "Song 4", artist: "Artist 4", cover: "covers/4.jpg", link: "https://song.link/PLACEHOLDER4" }
-  // add the rest here, one line per song, up to forty
+// ---------- 1. YOUR SONGS (100 Spotify track IDs, in order) ----------
+// Song 1 plays on the START date, song 2 the day after, and so on.
+// Title, artist and cover are looked up automatically.
+const SPOTIFY_IDS = [
+  "3YU5kaYun2AdIII0AqFJRN","0HWjXL4layDbYbCj21uzd8","0gwq583qFgPczMTFBCB9wu","5MtnBnVmrkMsBjl5af3gRb","4w6fEGrluheE0MtiPUe0hJ",
+  "4y31VcNe2CESLzUZ7vQN7f","1PHlNckjnBedkWSNhQ6nvr","17CWWoszMuoGecCJzmOubE","12bYYQaLqHliSXvRIYlq8G","7hRONrycsiAWTe6C6y9dEn",
+  "37BTh5g05cxBIRYMbw8g2T","0nP8XXnfBQnP3jllQj6f4K","764EyTlmlcqOlf1FyBPYif","6piNkjWXxR0Y81AdtEfQlK","1vMAVukqG9AX4l0KRV1yal",
+  "5AIvCO5v2mYxM3EtkxKz4T","4sOX1nhpKwFWPvoMMExi3q","37UCSVSqiPGdR1DijOFyYY","044HtxqRCHIQvJhZ4LWt4z","2hCc09htDSAQobdmbYWryY",
+  "1wRvvl4diSD8ajCDHWnn1c","2Yi9J5Z5U6a34l5enJgnkN","05mRvdy1w3YtLhz2sHYzrB","33IOhptvC2Qoy2UhjiHXLV","5fNhgyiuBMwRL3R3KRCEUE",
+  "0hquQWY3xvYqN4qtiquniF","5oV1YjM2rtyZ55txHHsFUu","3s4WNh0WnfhwvIlrp6RTBj","3MFa9idQuY4iJLWsZl3tIQ","29KiGwvYBw6JGQWrAlLhGg",
+  "1Bhm5HNO1cq8olDbBmokyL","5iQk6iwZ9xXVcv8dxBkeRj","0qRR9d89hIS0MHRkQ0ejxX","7kqJYwslL9On4GkYviioFG","6hKLaBGGh3Q4HohBByoQYC",
+  "1JzF2beR76cvyy9zgzuMGV","4hFDFmMnSYZ32ssqNUOCjt","3z1qPPLWf0ytO4NyHS8pqS","28IIAhPoJXM2Q0IRXtGmUf","0RZyUsKfiC7MtiGKatCtGc",
+  "14sQta31XCvSwrysLqdp3G","4h9TZLHS7AZ30pt5c1o5Em","5W1mx7Oeg2HxmASrth1nTt","50Kos51iL8QzaL72EBuYKq","6oXl3uSpSodmkClmCP16Nt",
+  "6dgkHkbtXg4mGwRPJiE1LV","5f6YuUUT5XI0e2Jh22Yrsy","62PIx4LkcpnwxXdGmdFvzq","2nqPiVE7vKPiHyttanWfXi","7rFC4ODFGcrWKvlP6uAAEz",
+  "0IuWUMHgsPlOoJMyS5BMDb","73ACPH1HBxaFvjbPqvs5O2","4Vkzro5ZYfwsib4Sm8PMs5","7lNxQksP0anFNGEq8zsjMS","5TFD2bmFKGhoCRbX61nXY5",
+  "2kzIodv9WfOEBFJsVLupFz","4rHZZAmHpZrA3iH5zx8frV","1mskmld5ZKEhRaNvYVPoqZ","24lCQwPdrekBLHCWyDT7De","7jURkEKDVEm9sHueqUX0ko",
+  "6SvlfrQYzUsW5UQUpUpy26","5u5MpBnvJejW9dHPrfWEXZ","2gRJDJb8aAjAOzSrv1EPMe","1FfQBZ3S6nUFmpLXz5csIJ","7KkdYJqxvq4ZFq9gvFy06v",
+  "3FNgEedEvHvkqvdklT9hKz","49G1QitwJ7FLFqUS8b9Onp","5B0fiSb1UshQzXLNd9sQ81","5HpyAE2VqYmT5thP5QboGW","4gq0LPuhBNoJl2aHWfFrkD",
+  "54dDIp573rJzm1phiR7qcI","1d1B0o6MT7cMUu5Xd8zTiK","1xzi1Jcr7mEi9K2RfzLOqS","673evkde3J0TA7JxdCClDd","4T6HLdP6OcAtqC6tGnQelG",
+  "1bcZHf64xOalMif12Fy7jc","3NNLqvlR52mcXTiaV1wCmt","2QpUWi6VSNOt2WyH5FIeLD","4WH5g5hyfQxgN94JGNOUZk","1dCSj3mSC1mulxiBoWgDNV",
+  "439OOP15ChJ1t0crLINUYc","3L8eVLpSZQgN69Pw3o1MCa","4GLWFV3u6Rihhyddm0KtaW","5LgdenomGyn6bfeXQ45UvT","6g9ByCKmTqq1hwuMRXA8Xt",
+  "4Dm32oO01YpIubCHaAtKkN","6TWEilSWDg8dCyTDIRqb50","7CRCNnNEYWeAVmpqVa2KVg","7sKDftgGirHWTVFMtJoDoh","2IV6ArKIuTpNxqXCCHd0mG",
+  "5W9KXaUHasNgdram95MDLN","5MzjQ95rdB2xt9DNa2IzaC","6tp27J7xy18DQiQXut3GsF","6OEolOOk9Gh9bqkdpfIOl0","4odiyU3myG29Ld0wurMfE8",
+  "2UmY8P75MAgyzIpQ9lNbMC","0JdKB06zZsPXmfvQVeJS35","1HbzNmt996DOgTq4MSo2jd","03ZfZqyXvICBNpaEw9L0Wj","754kgU5rWscRTfvlsuEwFp"
 ];
+// song.link/s/<id> = the Odesli page where you choose Spotify, Apple Music or Deezer
+const songs = SPOTIFY_IDS.map(id => ({ id, link: "https://song.link/s/" + id }));
+
+// Optional personal notes. The number is the song number (1 = first day).
+const NOTES = {
+  1: "Write something personal here.",
+  // 2: "Another note for day 2.",
+};
 const DEFAULT_NOTE = "A little song for today. Turn it up! 🎶";
 const START = { y: 2026, m: 11, d: 20 };   // 21 December 2026 (month is 0-based)
 
@@ -185,25 +211,58 @@ const song = songs[index];
 const storeKey = "scratchsong-day-" + days;
 
 if (params.has("reset")) {
-  try { Object.keys(localStorage).filter(k => k.startsWith("scratchsong-day-")).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  try { Object.keys(localStorage).filter(k => k.startsWith("scratchsong-")).forEach(k => { if (k !== "scratchsong-muted") localStorage.removeItem(k); }); } catch (e) {}
 }
 let alreadyRevealed = false;
 try { alreadyRevealed = REMEMBER && localStorage.getItem(storeKey) === "1"; } catch (e) {}
 
 const fmt = (d, o) => d.toLocaleDateString("en-GB", o);
 const startDate = new Date(START.y, START.m, START.d);
+
+// look up title, artist and cover for a Spotify track (cached on the device)
+async function loadMeta(id) {
+  const key = "scratchsong-meta-" + id;
+  try { const c = JSON.parse(localStorage.getItem(key)); if (c && c.title) return c; } catch (e) {}
+  const spotifyUrl = "https://open.spotify.com/track/" + id;
+  let meta = null;
+  try {   // 1st choice: Odesli (title + artist + cover)
+    const r = await fetch("https://api.song.link/v1-alpha.1/links?userCountry=NL&url=" + encodeURIComponent(spotifyUrl));
+    if (r.ok) {
+      const j = await r.json(), e = j.entitiesByUniqueId && j.entitiesByUniqueId[j.entityUniqueId];
+      if (e && e.title) meta = { title: e.title, artist: e.artistName || "", cover: e.thumbnailUrl || "" };
+    }
+  } catch (e) {}
+  if (!meta) {   // 2nd choice: Spotify oEmbed (title + cover, no artist)
+    try {
+      const r = await fetch("https://open.spotify.com/oembed?url=" + encodeURIComponent(spotifyUrl));
+      if (r.ok) { const j = await r.json(); if (j.title) meta = { title: j.title, artist: "", cover: j.thumbnail_url || "" }; }
+    } catch (e) {}
+  }
+  if (meta) { try { localStorage.setItem(key, JSON.stringify(meta)); } catch (e) {} }
+  return meta;
+}
+
 if (locked) {
   $("eyebrow").textContent = "Coming soon";
   $("dateLabel").textContent = "The first song opens on " + fmt(startDate, { day: "numeric", month: "long" });
 } else {
   $("eyebrow").textContent = "Song " + (index + 1) + " of " + songs.length;
   $("dateLabel").textContent = fmt(new Date(START.y, START.m, START.d + days), { weekday: "long", day: "numeric", month: "long" });
-  $("cover").onerror = () => $("card").classList.add("noimg");
-  $("cover").src = song.cover;
-  $("title").textContent = song.title;
-  $("artist").textContent = song.artist;
   $("play").href = song.link;
-  $("note").textContent = song.note || DEFAULT_NOTE;
+  $("note").textContent = NOTES[index + 1] || DEFAULT_NOTE;
+  $("cover").onerror = () => $("card").classList.add("noimg");
+  $("title").textContent = "…";
+  loadMeta(song.id).then(m => {
+    if (m) {
+      $("title").textContent = m.title;
+      $("artist").textContent = m.artist || "Tap play to listen";
+      if (m.cover) $("cover").src = m.cover; else $("card").classList.add("noimg");
+    } else {
+      $("title").textContent = "A mystery song 🎶";
+      $("artist").textContent = "Tap play to listen";
+      $("card").classList.add("noimg");
+    }
+  });
 }
 
 // ---------- 3. COUNTDOWN ----------
@@ -458,7 +517,7 @@ function checkProgress() {
   if (clear / total > 0.5) reveal(false);
 }
 function showDetails() {
-  $("info").classList.add("show"); $("play").classList.add("show"); $("note").classList.add("show");
+  $("info").classList.add("show"); $("play").classList.add("show"); $("playsub").classList.add("show"); $("note").classList.add("show");
   $("hint").classList.add("gone");
 }
 function reveal(silent) {
