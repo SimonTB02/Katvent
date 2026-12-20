@@ -1,1 +1,493 @@
-<!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8"> <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no"> <title>A song for you</title> <style>   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }   html, body { margin: 0; height: 100%; }   body {     background: #f6efe9;     font-family: Georgia, serif;     color: #3b2f2f;     display: flex;     flex-direction: column;     align-items: center;     justify-content: center;     padding: 20px;     text-align: center;   }   h1 { font-weight: normal; font-size: 1.3rem; margin: 0 0 6px; }   .sub { font-size: 0.9rem; opacity: 0.7; margin-bottom: 18px; }   .card {     position: relative;     width: min(80vw, 340px);     aspect-ratio: 1 / 1;     border-radius: 14px;     overflow: hidden;     box-shadow: 0 10px 30px rgba(0,0,0,0.18);     background: #fff;   }   .reveal {     position: absolute; inset: 0;     display: flex; flex-direction: column;     align-items: center; justify-content: center;     background: #fff;   }   .reveal img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }   .reveal .shade {     position: absolute; left: 0; right: 0; bottom: 0;     padding: 40px 14px 14px;     background: linear-gradient(transparent, rgba(0,0,0,0.75));     color: #fff;   }   .reveal .title { font-size: 1.2rem; }   .reveal .artist { font-size: 0.95rem; opacity: 0.85; }   canvas {     position: absolute; inset: 0;     width: 100%; height: 100%;     touch-action: none;     cursor: pointer;   }   #play {     display: none;     margin-top: 22px;     padding: 14px 28px;     background: #3b2f2f;     color: #fff;     border-radius: 999px;     text-decoration: none;     font-size: 1rem;   }   #note { margin-top: 18px; max-width: 320px; font-size: 0.95rem; line-height: 1.4; } </style> </head> <body>  <h1>Today's song</h1> <div class="sub">Scratch to open</div>  <div class="card">   <div class="reveal">     <img id="cover" alt="">     <div class="shade">       <div class="title" id="title"></div>       <div class="artist" id="artist"></div>     </div>   </div>   <canvas id="scratch"></canvas> </div>  <a id="play" href="#">Play this song</a> <div id="note">A personal note goes here. Write a line or two in your own words.</div>  <script> // ---------- 1. YOUR SONGS (replace the placeholders) ---------- // link = the Odesli link, so she can choose Spotify, Apple Music or Deezer const songs = [   { title: "Song 1",  artist: "Artist 1",  cover: "covers/1.jpg",  link: "https://song.link/PLACEHOLDER1" },   { title: "Song 2",  artist: "Artist 2",  cover: "covers/2.jpg",  link: "https://song.link/PLACEHOLDER2" },   { title: "Song 3",  artist: "Artist 3",  cover: "covers/3.jpg",  link: "https://song.link/PLACEHOLDER3" },   { title: "Song 4",  artist: "Artist 4",  cover: "covers/4.jpg",  link: "https://song.link/PLACEHOLDER4" }   // add the rest here, one line per song, up to forty ];  // ---------- 2. PICK TODAY'S SONG ---------- // Counts days since a fixed start date, so it changes at midnight // and cycles through the whole list before repeating. const start = new Date(2026, 11, 21); // 21 December 2026, change if you like const today = new Date(); const midnight = new Date(today.getFullYear(), today.getMonth(), today.getDate()); const days = Math.floor((midnight - start) / 86400000); const index = ((days % songs.length) + songs.length) % songs.length; const song = songs[index];  document.getElementById("cover").src = song.cover; document.getElementById("title").textContent = song.title; document.getElementById("artist").textContent = song.artist; const play = document.getElementById("play"); play.href = song.link;  // ---------- 3. SCRATCH CARD ---------- const canvas = document.getElementById("scratch"); const ctx = canvas.getContext("2d"); let revealed = false;  function setup() {   const r = canvas.getBoundingClientRect();   canvas.width = r.width;   canvas.height = r.height;    // the silver coating   const g = ctx.createLinearGradient(0, 0, r.width, r.height);   g.addColorStop(0, "#c9c9cf");   g.addColorStop(0.5, "#e8e8ec");   g.addColorStop(1, "#b5b5bc");   ctx.fillStyle = g;   ctx.fillRect(0, 0, r.width, r.height);    ctx.fillStyle = "#8a8a93";   ctx.font = "20px Georgia";   ctx.textAlign = "center";   ctx.fillText("Scratch here", r.width / 2, r.height / 2); } setup();  function scratchAt(x, y) {   ctx.globalCompositeOperation = "destination-out";   ctx.beginPath();   ctx.arc(x, y, 26, 0, Math.PI * 2);   ctx.fill(); }  function position(e) {   const r = canvas.getBoundingClientRect();   const p = e.touches ? e.touches[0] : e;   return { x: p.clientX - r.left, y: p.clientY - r.top }; }  let drawing = false; function start_(e) { drawing = true; move(e); } function end_() { drawing = false; checkProgress(); } function move(e) {   if (!drawing || revealed) return;   e.preventDefault();   const p = position(e);   scratchAt(p.x, p.y); }  canvas.addEventListener("mousedown", start_); canvas.addEventListener("mousemove", move); window.addEventListener("mouseup", end_); canvas.addEventListener("touchstart", start_, { passive: false }); canvas.addEventListener("touchmove", move, { passive: false }); canvas.addEventListener("touchend", end_);  // when about 55% is scratched off, clear the rest and show the button function checkProgress() {   if (revealed) return;   const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;   let clear = 0;   for (let i = 3; i < data.length; i += 16) { if (data[i] === 0) clear++; }   const total = data.length / 16;   if (clear / total > 0.55) {     revealed = true;     canvas.style.transition = "opacity 0.6s";     canvas.style.opacity = 0;     setTimeout(() => { canvas.style.display = "none"; }, 600);     play.style.display = "inline-block";   } } </script> </body> </html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1b3a">
+<title>Song of the day 🎄</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --gold:#f6d78b; --gold2:#c99a3d; --red:#d8343f; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh; min-height: 100dvh;
+    background: radial-gradient(120% 80% at 50% 0%, #1f3f77 0%, #0e2147 45%, #070f26 100%);
+    color: #fff; font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+    overflow-x: hidden; -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none;
+  }
+
+  /* twinkling stars */
+  .stars { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .8;
+    background-image:
+      radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent),
+      radial-gradient(1px 1px at 28% 8%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 47% 22%, #fff, transparent),
+      radial-gradient(1px 1px at 63% 12%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 81% 20%, #fff, transparent),
+      radial-gradient(1px 1px at 92% 9%, #fff, transparent),
+      radial-gradient(1px 1px at 8% 45%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 90% 48%, #fff, transparent),
+      radial-gradient(1px 1px at 20% 70%, #fff, transparent),
+      radial-gradient(1px 1px at 75% 66%, #fff, transparent);
+    animation: twinkleBg 4s ease-in-out infinite alternate; }
+  @keyframes twinkleBg { from { opacity: .35 } to { opacity: .9 } }
+
+  /* christmas lights */
+  .lights { position: fixed; top: 0; left: 0; right: 0; height: 60px; z-index: 4; pointer-events: none; }
+  .lights svg { display: block; }
+  .bulb { animation: glow 2s ease-in-out infinite; }
+  @keyframes glow { 0%,100% { opacity: 1 } 50% { opacity: .3 } }
+
+  /* mute button */
+  #mute { position: fixed; top: calc(env(safe-area-inset-top) + 52px); right: 14px; z-index: 6;
+    width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25);
+    background: rgba(255,255,255,.12); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    color: #fff; font-size: 20px; cursor: pointer; }
+  #mute:active { transform: scale(.92); }
+
+  main { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center;
+    padding: calc(env(safe-area-inset-top) + 72px) 20px calc(env(safe-area-inset-bottom) + 150px); }
+
+  .eyebrow { font-weight: 800; letter-spacing: .18em; text-transform: uppercase; font-size: 12px; color: var(--gold); opacity: .9; }
+  h1 { margin: 6px 0 2px; font-family: 'Mountains of Christmas', cursive; font-size: clamp(44px, 13vw, 64px);
+    line-height: 1.05; text-align: center;
+    background: linear-gradient(180deg, #fff 20%, var(--gold) 100%); -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; filter: drop-shadow(0 4px 14px rgba(0,0,0,.35)); }
+  .date { font-size: 15px; color: #cdd8f0; margin-bottom: 26px; }
+
+  /* the card */
+  .frame { position: relative; width: min(86vw, 360px); padding: 9px; border-radius: 28px;
+    background: linear-gradient(135deg, #fbe9b4, #c99a3d 45%, #f9e3a3 70%, #b8862e);
+    box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 60px rgba(246,215,139,.25); }
+  .frame.pop { animation: framePop .7s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes framePop { 0% { transform: scale(1) } 40% { transform: scale(1.05) rotate(-1deg) } 100% { transform: scale(1) } }
+  .bow { position: absolute; top: -26px; left: 50%; transform: translateX(-50%); font-size: 48px; z-index: 3;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,.4)); pointer-events: none; }
+  .card { position: relative; aspect-ratio: 1; border-radius: 20px; overflow: hidden; background: #111a33; }
+  .card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card .fallback { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    font-size: 90px; background: linear-gradient(135deg, #8e1f2c, #1f7a4d); }
+  .card.noimg img { display: none; }
+  .card.noimg .fallback { display: flex; }
+  #scratch { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; display: block; }
+  #scratch:active { cursor: grabbing; }
+
+  .hint { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 34px; transition: opacity .3s;
+    animation: wiggle 1.6s ease-in-out infinite; }
+  .hint span { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #5b6478; }
+  .hint.gone { opacity: 0; }
+  @keyframes wiggle { 0%,100% { transform: translate(-50%, 0) } 50% { transform: translate(-30%, -14px) } }
+
+  /* revealed info */
+  .info { text-align: center; margin-top: 26px; max-width: 340px; opacity: 0; transform: translateY(14px);
+    transition: opacity .7s .2s, transform .7s .2s; min-height: 64px; }
+  .info.show { opacity: 1; transform: none; }
+  #title { font-size: clamp(24px, 7vw, 30px); font-weight: 800; line-height: 1.15; text-shadow: 0 2px 12px rgba(0,0,0,.4); }
+  #artist { margin-top: 4px; font-size: 17px; color: var(--gold); font-weight: 700; }
+
+  #play { display: none; margin-top: 22px; padding: 16px 34px; border-radius: 999px; text-decoration: none;
+    font-weight: 800; font-size: 18px; color: #fff; letter-spacing: .02em;
+    background: linear-gradient(180deg, #ef4b57, var(--red)); border: 2px solid var(--gold);
+    box-shadow: 0 8px 24px rgba(216,52,63,.5), inset 0 1px 0 rgba(255,255,255,.4); }
+  #play.show { display: inline-block; animation: btnPop .6s .5s both cubic-bezier(.2,1.5,.4,1); }
+  #play:active { transform: scale(.96); }
+  @keyframes btnPop { from { opacity: 0; transform: scale(.6) } to { opacity: 1; transform: scale(1) } }
+
+  #note { display: none; margin-top: 22px; max-width: 340px; padding: 16px 18px; border-radius: 18px; text-align: center;
+    font-style: italic; line-height: 1.5; color: #e9eefb; background: rgba(255,255,255,.09);
+    border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #note.show { display: block; animation: fadeUp .8s .8s both; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
+
+  .countdown { margin-top: 26px; font-size: 13px; color: #a9b8d8; text-align: center; }
+  .countdown b { color: var(--gold); font-variant-numeric: tabular-nums; }
+
+  /* snowy hills */
+  .hills { position: fixed; left: 0; right: 0; bottom: 0; height: 110px; z-index: 1; pointer-events: none; }
+  .hills::before, .hills::after { content: ''; position: absolute; border-radius: 50%; }
+  .hills::before { left: -25%; bottom: -70px; width: 85%; height: 140px; background: linear-gradient(#f2f6ff, #cfdcf5); }
+  .hills::after  { right: -30%; bottom: -80px; width: 95%; height: 150px; background: linear-gradient(#ffffff, #dbe6fb); }
+  .hills i { position: absolute; font-style: normal; z-index: 1; font-size: 34px; filter: drop-shadow(0 3px 3px rgba(0,0,0,.3)); }
+
+  #fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; }
+
+  @media (prefers-reduced-motion: reduce) { .hint, .bulb, .stars { animation: none; } }
+</style>
+</head>
+<body>
+
+<div class="stars"></div>
+<div class="lights" id="lights"></div>
+<button id="mute" aria-label="Sound on or off">🔊</button>
+
+<main>
+  <div class="eyebrow" id="eyebrow"></div>
+  <h1>Today's song</h1>
+  <div class="date" id="dateLabel"></div>
+
+  <div class="frame" id="frame">
+    <span class="bow">🎀</span>
+    <div class="card" id="card">
+      <img id="cover" alt="Album cover">
+      <div class="fallback">🎵</div>
+      <canvas id="scratch"></canvas>
+      <div class="hint" id="hint">👆<span>scratch here</span></div>
+    </div>
+  </div>
+
+  <div class="info" id="info">
+    <div id="title"></div>
+    <div id="artist"></div>
+  </div>
+
+  <a id="play" href="#" target="_blank" rel="noopener">▶ Play this song</a>
+  <div id="note"></div>
+  <div class="countdown" id="countdown"></div>
+</main>
+
+<div class="hills"><i style="left:6%;bottom:38px">🎄</i><i style="left:15%;bottom:30px;font-size:26px">🎄</i><i style="right:9%;bottom:42px;font-size:40px">🎄</i><i style="right:20%;bottom:28px;font-size:28px">⛄</i></div>
+<canvas id="fx"></canvas>
+
+<script>
+// ---------- 1. YOUR SONGS ----------
+// link = the Odesli link (song.link), so you can choose Spotify, Apple Music or Deezer
+// note = optional personal note for that day (leave out for the default text)
+const songs = [
+  { title: "Song 1", artist: "Artist 1", cover: "covers/1.jpg", link: "https://song.link/PLACEHOLDER1", note: "Write something personal here." },
+  { title: "Song 2", artist: "Artist 2", cover: "covers/2.jpg", link: "https://song.link/PLACEHOLDER2" },
+  { title: "Song 3", artist: "Artist 3", cover: "covers/3.jpg", link: "https://song.link/PLACEHOLDER3" },
+  { title: "Song 4", artist: "Artist 4", cover: "covers/4.jpg", link: "https://song.link/PLACEHOLDER4" }
+  // add the rest here, one line per song, up to forty
+];
+const DEFAULT_NOTE = "A little song for today. Turn it up! 🎶";
+const START = { y: 2026, m: 11, d: 21 };   // 21 December 2026 (month is 0-based)
+
+// ---------- 2. PICK TODAY'S SONG ----------
+// test links: ?day=0 (first song), ?day=5 ... and ?reset to scratch again
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const now = new Date();
+let days = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(START.y, START.m, START.d)) / 864e5);
+if (params.has("day")) days = parseInt(params.get("day"), 10) || 0;
+const locked = days < 0;
+const index = ((days % songs.length) + songs.length) % songs.length;
+const song = songs[index];
+const storeKey = "scratchsong-day-" + days;
+
+if (params.has("reset")) {
+  try { Object.keys(localStorage).filter(k => k.startsWith("scratchsong-day-")).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+}
+let alreadyRevealed = false;
+try { alreadyRevealed = localStorage.getItem(storeKey) === "1"; } catch (e) {}
+
+const fmt = (d, o) => d.toLocaleDateString("en-GB", o);
+const startDate = new Date(START.y, START.m, START.d);
+if (locked) {
+  $("eyebrow").textContent = "Coming soon";
+  $("dateLabel").textContent = "The first song opens on " + fmt(startDate, { day: "numeric", month: "long" });
+} else {
+  $("eyebrow").textContent = "Song " + (index + 1) + " of " + songs.length;
+  $("dateLabel").textContent = fmt(new Date(START.y, START.m, START.d + days), { weekday: "long", day: "numeric", month: "long" });
+  $("cover").onerror = () => $("card").classList.add("noimg");
+  $("cover").src = song.cover;
+  $("title").textContent = song.title;
+  $("artist").textContent = song.artist;
+  $("play").href = song.link;
+  $("note").textContent = song.note || DEFAULT_NOTE;
+}
+
+// ---------- 3. COUNTDOWN ----------
+function tick() {
+  const n = new Date();
+  const target = locked ? startDate : new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
+  let s = Math.max(0, Math.floor((target - n) / 1000));
+  const d = Math.floor(s / 86400); s -= d * 86400;
+  const h = Math.floor(s / 3600); s -= h * 3600;
+  const m = Math.floor(s / 60); s -= m * 60;
+  const t = (d ? d + "d " : "") + String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  $("countdown").innerHTML = (locked ? "First song in " : "Next song in ") + "<b>" + t + "</b> 🎁";
+}
+tick(); setInterval(tick, 1000);
+
+// ---------- 4. CHRISTMAS LIGHTS ----------
+function buildLights() {
+  const W = innerWidth, n = Math.max(8, Math.round(W / 40)), step = W / n;
+  const colors = ["#ff4d5a", "#ffd24d", "#4dd2ff", "#6dff8a", "#ff8ad8"];
+  let svg = `<svg width="${W}" height="60" viewBox="0 0 ${W} 60"><path d="M0 4`;
+  for (let i = 0; i < n; i++) svg += ` Q ${(i + .5) * step} 24 ${(i + 1) * step} 4`;
+  svg += `" fill="none" stroke="#1b1b1b" stroke-width="2"/>`;
+  for (let i = 0; i < n; i++) {
+    const x = (i + .5) * step, c = colors[i % colors.length];
+    svg += `<rect x="${x - 2.5}" y="11" width="5" height="6" rx="1" fill="#222"/>
+      <ellipse class="bulb" cx="${x}" cy="23" rx="5.5" ry="7.5" fill="${c}"
+        style="filter:drop-shadow(0 0 6px ${c});animation-delay:${(i % 5) * -.45}s;animation-duration:${1.6 + (i % 3) * .5}s"/>`;
+  }
+  $("lights").innerHTML = svg + "</svg>";
+}
+buildLights();
+
+// ---------- 5. SOUND (Web Audio, no files needed) ----------
+let actx = null, master, noiseGain, noiseFilter, noiseBuf;
+let muted = false;
+try { muted = localStorage.getItem("scratchsong-muted") === "1"; } catch (e) {}
+$("mute").textContent = muted ? "🔇" : "🔊";
+
+function initAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  if (!actx) {
+    actx = new AC();
+    master = actx.createGain();
+    master.gain.value = muted ? 0 : 1;
+    master.connect(actx.destination);
+
+    // looping noise -> filters -> gate, this is the scratch sound
+    noiseBuf = actx.createBuffer(1, actx.sampleRate * 2, actx.sampleRate);
+    const ch = noiseBuf.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+    const src = actx.createBufferSource();
+    src.buffer = noiseBuf; src.loop = true;
+    const hp = actx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1500;
+    noiseFilter = actx.createBiquadFilter(); noiseFilter.type = "bandpass"; noiseFilter.frequency.value = 3500; noiseFilter.Q.value = 0.9;
+    noiseGain = actx.createGain(); noiseGain.gain.value = 0;
+    src.connect(hp); hp.connect(noiseFilter); noiseFilter.connect(noiseGain); noiseGain.connect(master);
+    src.start();
+  }
+  if (actx.state === "suspended") actx.resume();
+}
+function scratchLevel(v, speed) {
+  if (!actx) return;
+  const t = actx.currentTime;
+  noiseGain.gain.setTargetAtTime(v * 0.45, t, 0.03);
+  if (speed != null) noiseFilter.frequency.setTargetAtTime(2400 + Math.min(speed, 2.5) * 1800, t, 0.05);
+}
+function bell(freq, when, dur, vol) {
+  const t = actx.currentTime + when;
+  [[1, vol], [2.76, vol * .35], [5.4, vol * .12]].forEach(([mult, v]) => {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = "sine"; o.frequency.value = freq * mult;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .05);
+  });
+}
+function sleighBells(when) {
+  const t = actx.currentTime + when;
+  for (let i = 0; i < 7; i++) {
+    const s = actx.createBufferSource(); s.buffer = noiseBuf;
+    const f = actx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 6500 + Math.random() * 2500; f.Q.value = 6;
+    const g = actx.createGain(); const tt = t + i * 0.055;
+    g.gain.setValueAtTime(0.0001, tt);
+    g.gain.exponentialRampToValueAtTime(0.25, tt + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.09);
+    s.connect(f); f.connect(g); g.connect(master); s.start(tt, Math.random()); s.stop(tt + 0.12);
+  }
+}
+function jingle() {
+  if (!actx) return;
+  sleighBells(0);
+  [784, 988, 1175, 1568, 1975].forEach((f, i) => bell(f, 0.05 + i * 0.1, 1.6, 0.16));
+  bell(1568, 0.75, 2.2, 0.12); bell(2093, 0.85, 2.4, 0.1);
+}
+$("mute").addEventListener("click", () => {
+  muted = !muted;
+  try { localStorage.setItem("scratchsong-muted", muted ? "1" : "0"); } catch (e) {}
+  $("mute").textContent = muted ? "🔇" : "🔊";
+  initAudio();
+  if (master) master.gain.setTargetAtTime(muted ? 0 : 1, actx.currentTime, 0.02);
+  if (!muted && actx) bell(1318, 0, 1, 0.12);
+});
+
+// ---------- 6. SNOW + CONFETTI ----------
+const fx = $("fx"), fctx = fx.getContext("2d");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let FW = 0, FH = 0, flakes = [], bits = [];
+function newFlake(rand) {
+  const r = Math.random() * 2.6 + 0.8;
+  return { x: Math.random() * FW, y: rand ? Math.random() * FH : -10, r, vy: 0.35 + r * 0.28,
+           ph: Math.random() * 6.28, sw: 0.3 + Math.random() * 0.8, a: 0.45 + Math.random() * 0.5 };
+}
+function sizeFx() {
+  const d = Math.min(devicePixelRatio || 1, 2), oldW = FW;
+  FW = innerWidth; FH = innerHeight;
+  fx.width = FW * d; fx.height = FH * d;
+  fctx.setTransform(d, 0, 0, d, 0, 0);
+  if (!flakes.length || oldW !== FW) {
+    const n = reduce ? 25 : Math.min(130, Math.max(45, Math.round(FW / 9)));
+    flakes = Array.from({ length: n }, () => newFlake(true));
+  }
+}
+sizeFx(); addEventListener("resize", sizeFx);
+
+const CONF = ["#ff4d5a", "#ffd24d", "#4dd2ff", "#6dff8a", "#ff8ad8", "#ffffff"];
+function burst(x, y, n) {
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (Math.random() - .5) * Math.PI * 1.4, sp = 4 + Math.random() * 10;
+    bits.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 0.24, life: 1,
+      decay: 0.007 + Math.random() * 0.008, size: 4 + Math.random() * 6,
+      c: Math.random() < .25 ? "#ffd86b" : CONF[Math.floor(Math.random() * CONF.length)],
+      shape: Math.random() < .35 ? "c" : "r", rot: Math.random() * 6, vr: (Math.random() - .5) * .4 });
+  }
+}
+function fleck(x, y) {
+  for (let i = 0; i < 2; i++) bits.push({ x, y, vx: (Math.random() - .5) * 3, vy: -Math.random() * 2, g: 0.18,
+    life: 1, decay: 0.03, size: 2 + Math.random() * 3, c: Math.random() < .5 ? "#e4e8f1" : "#b9c0d0", shape: "r", rot: Math.random() * 6, vr: .3 });
+}
+let wind = 0;
+function loop() {
+  fctx.clearRect(0, 0, FW, FH);
+  wind = Math.sin(Date.now() / 4000) * 0.35;
+  fctx.fillStyle = "#fff";
+  for (const f of flakes) {
+    f.y += f.vy; f.ph += 0.012 * f.sw; f.x += Math.sin(f.ph) * 0.5 * f.sw + wind;
+    if (f.y > FH + 10) Object.assign(f, newFlake(false));
+    if (f.x > FW + 10) f.x = -10; if (f.x < -10) f.x = FW + 10;
+    fctx.globalAlpha = f.a;
+    fctx.beginPath(); fctx.arc(f.x, f.y, f.r, 0, 6.283); fctx.fill();
+  }
+  for (let i = bits.length - 1; i >= 0; i--) {
+    const b = bits[i];
+    b.vy += b.g; b.vx *= 0.99; b.x += b.vx; b.y += b.vy; b.rot += b.vr; b.life -= b.decay;
+    if (b.life <= 0) { bits.splice(i, 1); continue; }
+    fctx.globalAlpha = Math.min(1, b.life * 1.5);
+    fctx.fillStyle = b.c;
+    if (b.shape === "c") { fctx.beginPath(); fctx.arc(b.x, b.y, b.size / 2, 0, 6.283); fctx.fill(); }
+    else { fctx.save(); fctx.translate(b.x, b.y); fctx.rotate(b.rot); fctx.fillRect(-b.size / 2, -b.size / 4, b.size, b.size / 2); fctx.restore(); }
+  }
+  fctx.globalAlpha = 1; fctx.fillStyle = "#fff";
+  requestAnimationFrame(loop);
+}
+loop();
+
+// ---------- 7. SCRATCH CARD ----------
+const card = $("card"), canvas = $("scratch"), ctx = canvas.getContext("2d");
+let revealed = false, drawing = false, last = null, lastT = 0, lastCheck = 0;
+
+function drawFoil() {
+  const W = canvas.width, H = canvas.height, u = W / 360;
+  const g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, "#d4d9e3"); g.addColorStop(.25, "#f6f8fc"); g.addColorStop(.5, "#aab1c1");
+  g.addColorStop(.75, "#eef1f7"); g.addColorStop(1, "#9ba3b5");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  // candy-cane stripes
+  ctx.save(); ctx.globalAlpha = .13; ctx.strokeStyle = "#d8343f"; ctx.lineWidth = 16 * u;
+  for (let x = -H; x < W + H; x += 44 * u) { ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x + H, 0); ctx.stroke(); }
+  ctx.restore();
+
+  // glitter
+  for (let i = 0; i < 1400; i++) {
+    ctx.fillStyle = Math.random() < .5 ? "rgba(255,255,255,.7)" : "rgba(90,100,125,.35)";
+    const s = (Math.random() * 1.8 + .6) * u;
+    ctx.fillRect(Math.random() * W, Math.random() * H, s, s);
+  }
+  // snowflakes
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "rgba(255,255,255,.55)";
+  for (let i = 0; i < 16; i++) { ctx.font = `${(14 + Math.random() * 16) * u}px sans-serif`; ctx.fillText("❄", Math.random() * W, Math.random() * H); }
+
+  // inner border
+  ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 3 * u; ctx.setLineDash([10 * u, 8 * u]);
+  ctx.strokeRect(14 * u, 14 * u, W - 28 * u, H - 28 * u); ctx.setLineDash([]);
+
+  // label
+  ctx.font = `${70 * u}px sans-serif`; ctx.fillStyle = "#000"; ctx.fillText(locked ? "🔒" : "🎁", W / 2, H * .36);
+  ctx.font = `700 ${34 * u}px 'Mountains of Christmas', cursive`;
+  const line1 = locked ? "Opens soon" : "Scratch to open", line2 = locked ? "Opens on " + fmt(startDate, { day: "numeric", month: "long" }) : "Today's song is hiding here";
+  ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fillText(line1, W / 2 + 1.5 * u, H * .56 + 1.5 * u);
+  ctx.fillStyle = "#5b6478"; ctx.fillText(line1, W / 2, H * .56);
+  ctx.font = `700 ${15 * u}px Nunito, sans-serif`; ctx.fillStyle = "#6b7285"; ctx.fillText(line2, W / 2, H * .66);
+}
+function setupCanvas() {
+  const r = card.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2.5);
+  canvas.width = Math.round(r.width * d); canvas.height = Math.round(r.height * d);
+  drawFoil();
+}
+function pt(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * canvas.width / r.width, y: (e.clientY - r.top) * canvas.height / r.height };
+}
+function stroke(a, b) {
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.lineCap = ctx.lineJoin = "round"; ctx.lineWidth = canvas.width * 0.13; ctx.strokeStyle = "#000";
+  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x + .01, b.y + .01); ctx.stroke();
+}
+function hideHint() { $("hint").classList.add("gone"); }
+
+function down(e) {
+  if (revealed) return;
+  initAudio();
+  drawing = true; try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  last = pt(e); lastT = performance.now();
+  hideHint(); stroke(last, last); scratchLevel(0.4, 0.5);
+  fleck(e.clientX, e.clientY);
+}
+function move(e) {
+  if (!drawing || revealed) return;
+  e.preventDefault();
+  const p = pt(e), t = performance.now();
+  stroke(last, p);
+  const r = canvas.getBoundingClientRect();
+  const distCss = Math.hypot(p.x - last.x, p.y - last.y) * r.width / canvas.width;
+  const speed = distCss / Math.max(1, t - lastT);          // css px per ms
+  scratchLevel(Math.min(1, 0.25 + speed * 0.9), speed);
+  if (speed > 0.15) fleck(e.clientX, e.clientY);
+  last = p; lastT = t;
+  if (t - lastCheck > 250) { lastCheck = t; checkProgress(); }
+}
+function up() {
+  if (!drawing) return;
+  drawing = false; scratchLevel(0); checkProgress();
+}
+function checkProgress() {
+  if (revealed) return;
+  const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  let clear = 0, total = 0;
+  for (let i = 3; i < data.length; i += 24) { total++; if (data[i] === 0) clear++; }
+  if (clear / total > 0.5) reveal(false);
+}
+function showDetails() {
+  $("info").classList.add("show"); $("play").classList.add("show"); $("note").classList.add("show");
+  $("hint").classList.add("gone");
+}
+function reveal(silent) {
+  if (revealed) return;
+  revealed = true; drawing = false; scratchLevel(0);
+  try { localStorage.setItem(storeKey, "1"); } catch (e) {}
+  canvas.style.transition = "opacity .6s"; canvas.style.opacity = 0;
+  setTimeout(() => { canvas.style.display = "none"; }, 650);
+  showDetails();
+  if (!silent) {
+    $("frame").classList.add("pop");
+    const r = card.getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top + r.height / 2, reduce ? 40 : 170);
+    jingle();
+    if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
+  }
+}
+
+if (alreadyRevealed && !locked) {
+  canvas.style.display = "none"; revealed = true; showDetails();
+} else {
+  const start = () => {
+    setupCanvas();
+    if (!locked) {
+      canvas.addEventListener("pointerdown", down);
+      canvas.addEventListener("pointermove", move, { passive: false });
+      canvas.addEventListener("pointerup", up);
+      canvas.addEventListener("pointercancel", up);
+      canvas.addEventListener("touchstart", initAudio, { passive: true });  // iOS audio unlock
+    }
+  };
+  if (locked) $("hint").style.display = "none";
+  const fontsReady = document.fonts ? Promise.race([document.fonts.load("700 20px 'Mountains of Christmas'"), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
+  fontsReady.then(start);
+}
+</script>
+</body>
+</html>
