@@ -4,131 +4,224 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1b3a">
+<meta name="description" content="A new song every day, hidden under a scratch card.">
 <title>Katarina's Music Advent 🎄</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
-  /* --k = scene scale, set by the script from the screen size (phone about 0.9, desktop up to 1.6)
-     --p = scroll progress 0..1, set by the script (drives the parallax) */
-  :root { --gold:#f6d78b; --gold2:#c99a3d; --red:#d8343f; --k:1; --p:0; --ground:calc(215px * var(--k)); }
+  /* --k = scene scale (script, from screen size)   --p = scroll progress 0..1   --mx = mouse position -1..1 (desktop) */
+  :root {
+    --gold:#f6d78b; --gold2:#c99a3d; --red:#d8343f;
+    --ink-2:#b9c6e4; --ink-3:#8fa0c6;
+    --k:1; --p:0; --mx:0; --ground:calc(215px * var(--k));
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+    --ease:cubic-bezier(.2,.8,.2,1);
+    --serif:'Mountains of Christmas', Georgia, 'Times New Roman', serif;
+    --sans:'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    color-scheme: dark;
+  }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body { margin: 0; }
   html { overflow-x: hidden; overscroll-behavior-y: none; }
   body {
-    min-height: 100vh; min-height: 100dvh; background: #070f26;
-    color: #fff; font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+    min-height: 100vh; min-height: 100dvh; background: #070f26; color: #fff;
+    font-family: var(--sans); line-height: 1.4;
     overflow-x: hidden; max-width: 100%; -webkit-tap-highlight-color: transparent;
-    -webkit-user-select: none; user-select: none;
+    -webkit-text-size-adjust: 100%;
   }
+  .frame, .scene, .catlayer, #mute { -webkit-user-select: none; user-select: none; }
+  .frame { -webkit-touch-callout: none; }
 
-  /* night sky (fixed, so it never stretches with the page) */
   .sky { position: fixed; inset: 0; z-index: 0; pointer-events: none;
     background: radial-gradient(120% 80% at 50% 0%, #1f3f77 0%, #0e2147 45%, #070f26 100%); }
-
-  /* twinkling stars (a bit taller than the screen, so they can drift with the scroll without ever showing an edge) */
   .stars { position: fixed; left: 0; right: 0; top: -60px; bottom: -60px; z-index: 0; pointer-events: none; opacity: .8;
     transform: translateY(calc(var(--p) * -28px)); will-change: transform;
     background-image:
-      radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent),
-      radial-gradient(1px 1px at 28% 8%, #fff, transparent),
-      radial-gradient(1.5px 1.5px at 47% 22%, #fff, transparent),
-      radial-gradient(1px 1px at 63% 12%, #fff, transparent),
-      radial-gradient(1.5px 1.5px at 81% 20%, #fff, transparent),
-      radial-gradient(1px 1px at 92% 9%, #fff, transparent),
-      radial-gradient(1px 1px at 8% 45%, #fff, transparent),
-      radial-gradient(1.5px 1.5px at 90% 48%, #fff, transparent),
-      radial-gradient(1px 1px at 20% 70%, #fff, transparent),
-      radial-gradient(1px 1px at 75% 66%, #fff, transparent);
+      radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 28% 8%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 47% 22%, #fff, transparent), radial-gradient(1px 1px at 63% 12%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 81% 20%, #fff, transparent), radial-gradient(1px 1px at 92% 9%, #fff, transparent),
+      radial-gradient(1px 1px at 8% 45%, #fff, transparent), radial-gradient(1.5px 1.5px at 90% 48%, #fff, transparent),
+      radial-gradient(1px 1px at 20% 70%, #fff, transparent), radial-gradient(1px 1px at 75% 66%, #fff, transparent);
     animation: twinkleBg 4s ease-in-out infinite alternate; }
   @keyframes twinkleBg { from { opacity: .35 } to { opacity: .9 } }
 
-  /* christmas lights */
   .lights { position: fixed; top: 0; left: 0; right: 0; height: 60px; z-index: 4; pointer-events: none; overflow: hidden; }
   .lights svg { display: block; }
   .bulb { animation: glow 2s ease-in-out infinite; }
-  @keyframes glow { 0%,100% { opacity: 1 } 50% { opacity: .3 } }
+  @keyframes glow { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
 
-  /* mute button */
   #mute { position: fixed; top: calc(env(safe-area-inset-top) + 52px); right: 14px; z-index: 6;
-    width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25);
-    background: rgba(255,255,255,.12); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-    color: #fff; font-size: 20px; cursor: pointer; }
+    width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.12);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); color: #fff; cursor: pointer;
+    transition: background .2s, transform .2s; }
   #mute:active { transform: scale(.92); }
+  @media (hover:hover) { #mute:hover { background: rgba(255,255,255,.2); } }
 
-  /* min-height: the page is always a bit longer than the screen, so there is something to scroll
-     (that is what wakes up Pongo and the parallax before the card is scratched) */
   main { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center;
-    min-height: calc(100vh + 110px); min-height: calc(100dvh + 110px);
-    padding: calc(env(safe-area-inset-top) + 64px) 20px calc(env(safe-area-inset-bottom) + var(--ground) + 24px); }
+    min-height: 100vh; min-height: 100dvh;
+    padding: calc(env(safe-area-inset-top) + 64px) var(--s5) calc(env(safe-area-inset-bottom) + var(--ground) + var(--s5)); }
+  @media (hover:none) { main { min-height: calc(100vh + 110px); min-height: calc(100dvh + 110px); } }
 
-  .eyebrow { font-weight: 800; letter-spacing: .16em; text-transform: uppercase; font-size: 12px; color: var(--gold); opacity: .9; text-align: center; }
-  h1 { margin: 6px 0 2px; font-family: 'Mountains of Christmas', cursive; font-size: clamp(38px, 11.5vw, 54px);
-    line-height: 1.05; text-align: center;
+  .stage { display: contents; }
+
+  .head { text-align: center; margin-bottom: var(--s6); }
+  .eyebrow { display: inline-flex; align-items: center; gap: var(--s3); min-height: 18px;
+    font-weight: 800; letter-spacing: .16em; text-transform: uppercase; font-size: 13px; color: var(--gold); }
+  .eyebrow:empty { visibility: hidden; }
+  .eyebrow::before, .eyebrow::after { content: ""; width: 24px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
+  .eyebrow::after { transform: scaleX(-1); }
+  h1 { margin: var(--s2) 0; font-family: var(--serif); font-weight: 700; font-size: clamp(34px, 9.5vw, 52px);
+    line-height: 1.02; text-wrap: balance;
     background: linear-gradient(180deg, #fff 20%, var(--gold) 100%); -webkit-background-clip: text; background-clip: text;
     -webkit-text-fill-color: transparent; filter: drop-shadow(0 4px 14px rgba(0,0,0,.35)); }
-  .date { font-size: 15px; color: #cdd8f0; margin-bottom: 24px; }
+  .date { font-size: 16px; color: #cdd8f0; }
+  .progress { width: 120px; height: 4px; margin: var(--s3) auto 0; border-radius: 99px; overflow: hidden; background: rgba(255,255,255,.14); }
+  .progress i { display: block; height: 100%; width: var(--pct, 0%); border-radius: inherit;
+    background: linear-gradient(90deg, var(--gold2), var(--gold)); transition: width 1.2s var(--ease) .3s; }
 
-  /* the card (shrinks a little on short screens, so it stays above the snowy scene) */
-  .frame { position: relative; width: min(78vw, 330px); padding: 9px; border-radius: 28px;
-    background: linear-gradient(135deg, #fbe9b4, #c99a3d 45%, #f9e3a3 70%, #b8862e);
-    box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 60px rgba(246,215,139,.25); }
+  .frame-wrap { position: relative; width: min(78vw, 330px); }
   @supports (width: 1dvh) {
-    .frame { width: clamp(200px, calc(100dvh - var(--ground) - 235px), min(78vw, 330px)); }
+    .frame-wrap { width: clamp(200px, calc(100dvh - var(--ground) - 255px), min(78vw, 330px)); }
   }
+  .glow { position: absolute; inset: -8%; z-index: 0; pointer-events: none; border-radius: 50%;
+    background-image: var(--cover, none); background-size: cover; background-position: center;
+    filter: blur(38px) saturate(1.5); opacity: 0; transition: opacity 1.6s ease; }
+  .is-revealed .glow { opacity: .5; }
+  /* the frame is now a wrapped gift: red paper with a gold star pattern, a satin ribbon that runs under the card
+     (so it only shows in the border, like a window cut in the wrapping), and a bow on top */
+  .frame { position: relative; z-index: 1; width: 100%; padding: 18px; border-radius: 26px;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M7 3l1.2 3.8L12 8l-3.8 1.2L7 13l-1.2-3.8L2 8l3.8-1.2z' fill='%23f6d78b' fill-opacity='.55'/%3E%3Ccircle cx='21' cy='21' r='1.6' fill='%23f6d78b' fill-opacity='.45'/%3E%3C/svg%3E") 0 0 / 28px 28px,
+      linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,0) 38%, rgba(0,0,0,.2)),
+      linear-gradient(160deg, #d8343f, #a21c2b);
+    box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 60px rgba(216,52,63,.28), inset 0 0 0 1px rgba(255,255,255,.18); }
+  .frame::before, .frame::after { content: ""; position: absolute; pointer-events: none; z-index: 0;
+    box-shadow: 0 0 6px rgba(0,0,0,.4); }
+  .frame::before { top: 0; bottom: 0; left: 50%; width: 30px; transform: translateX(-50%);
+    background: linear-gradient(90deg, #98691a, #e9c566 20%, #fff1bd 50%, #e9c566 80%, #98691a); }
+  .frame::after { left: 0; right: 0; top: 50%; height: 30px; transform: translateY(-50%);
+    background: linear-gradient(180deg, #98691a, #e9c566 20%, #fff1bd 50%, #e9c566 80%, #98691a); }
   .frame.pop { animation: framePop .7s cubic-bezier(.2,1.4,.4,1); }
   @keyframes framePop { 0% { transform: scale(1) } 40% { transform: scale(1.05) rotate(-1deg) } 100% { transform: scale(1) } }
-  .bow { position: absolute; top: -26px; left: 50%; transform: translateX(-50%); font-size: 48px; z-index: 3;
-    filter: drop-shadow(0 4px 6px rgba(0,0,0,.4)); pointer-events: none; }
-  .card { position: relative; aspect-ratio: 1; border-radius: 20px; overflow: hidden; background: #111a33; }
+  /* the knot of the bow sits on the ribbon in the top border; the loops stand up, the short tails rest on the card */
+  .bow { position: absolute; top: 6px; left: 50%; width: clamp(96px, 40%, 140px); height: auto; z-index: 3;
+    transform: translate(-50%, -62%); transform-origin: 50% 62%;
+    filter: drop-shadow(0 4px 4px rgba(0,0,0,.45)); pointer-events: none; }
+  .is-revealed .bow { animation: bowTada .9s .15s cubic-bezier(.2,1.2,.4,1) both; }
+  @keyframes bowTada {
+    0%   { transform: translate(-50%, -62%) scale(1) rotate(0) }
+    25%  { transform: translate(-50%, -62%) scale(1.14) rotate(-5deg) }
+    50%  { transform: translate(-50%, -62%) scale(1.1) rotate(4deg) }
+    75%  { transform: translate(-50%, -62%) scale(1.05) rotate(-2deg) }
+    100% { transform: translate(-50%, -62%) scale(1) rotate(0) } }
+  /* the card is the "window" in the wrapping paper: it sits above the ribbon, with a thin gold trim */
+  .card { position: relative; z-index: 1; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: #111a33;
+    box-shadow: 0 0 0 2px rgba(246,215,139,.95), 0 0 0 3px rgba(70,8,14,.55), 0 5px 12px rgba(0,0,0,.4), inset 0 0 0 1px rgba(0,0,0,.25); }
   .card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
   .card .fallback { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
-    font-size: 90px; background: linear-gradient(135deg, #8e1f2c, #1f7a4d); }
+    color: rgba(255,255,255,.85); background: linear-gradient(135deg, #8e1f2c, #1f7a4d); }
+  .card .fallback svg { width: 38%; height: auto; }
   .card.noimg img { display: none; }
   .card.noimg .fallback { display: flex; }
   #scratch { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
 
   .hint { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); pointer-events: none;
-    display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 34px; transition: opacity .3s;
-    animation: wiggle 1.6s ease-in-out infinite; }
-  .hint span { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #5b6478; }
+    display: flex; flex-direction: column; align-items: center; gap: 2px; transition: opacity .3s;
+    color: #3f485e; animation: wiggle 1.6s ease-in-out infinite; }
+  .hint span { font-size: 13px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
   .hint.gone { opacity: 0; }
   @keyframes wiggle { 0%,100% { transform: translate(-50%, 0) } 50% { transform: translate(-30%, -14px) } }
 
-  /* revealed info */
-  .info { text-align: center; margin-top: 24px; max-width: 340px; opacity: 0; transform: translateY(14px);
-    transition: opacity .7s .2s, transform .7s .2s; min-height: 64px; }
-  .info.show { opacity: 1; transform: none; }
-  #title { font-size: clamp(24px, 7vw, 30px); font-weight: 800; line-height: 1.15; text-shadow: 0 2px 12px rgba(0,0,0,.4); }
-  #artist { margin-top: 4px; font-size: 17px; color: var(--gold); font-weight: 700; }
+  .result { display: grid; width: 100%; max-width: 360px; -webkit-user-select: text; user-select: text; }
+  .mystery-wrap, .reveal-wrap { grid-area: 1 / 1; display: grid; }
+  .mystery-wrap { grid-template-rows: 1fr; transition: grid-template-rows .7s var(--ease), opacity .4s ease, visibility 0s; }
+  .is-revealed .mystery-wrap { grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows .7s var(--ease), opacity .4s ease, visibility 0s .7s; }
+  .reveal-wrap { grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .7s var(--ease), visibility 0s .7s; }
+  .is-revealed .reveal-wrap { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .7s var(--ease), visibility 0s; }
+  .mystery-clip, .reveal-clip { min-height: 0; overflow: hidden; }
 
-  #play { display: none; margin-top: 20px; padding: 16px 34px; border-radius: 999px; text-decoration: none;
-    font-weight: 800; font-size: 18px; color: #fff; letter-spacing: .02em;
-    background: linear-gradient(180deg, #ef4b57, var(--red)); border: 2px solid var(--gold);
-    box-shadow: 0 8px 24px rgba(216,52,63,.5), inset 0 1px 0 rgba(255,255,255,.4); }
-  #play.show { display: inline-block; animation: btnPop .6s .5s both cubic-bezier(.2,1.5,.4,1); }
-  #play:active { transform: scale(.96); }
-  @keyframes btnPop { from { opacity: 0; transform: scale(.6) } to { opacity: 1; transform: scale(1) } }
-  .playsub { display: none; margin-top: 8px; font-size: 12px; color: #a9b8d8; }
-  .playsub.show { display: block; }
+  .mystery { padding: var(--s5) var(--s4) var(--s3); text-align: center; }
+  .mystery-q { font: 700 clamp(30px, 8vw, 40px) / 1 var(--serif); letter-spacing: .2em; padding-left: .2em; color: var(--gold);
+    filter: blur(1.2px); animation: pulseQ 2.4s ease-in-out infinite alternate; }
+  @keyframes pulseQ { from { opacity: .3 } to { opacity: .7 } }
+  .mystery-sub { margin-top: var(--s2); font-size: 14px; color: var(--ink-2); }
 
-  /* preview replay button */
-  #replay { display: none; margin-top: 14px; padding: 10px 18px; border-radius: 999px; cursor: pointer;
-    font: 800 14px 'Nunito', sans-serif; color: #fff; background: rgba(255,255,255,.12);
-    border: 1px solid rgba(255,255,255,.3); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-  #replay.show { display: inline-block; animation: fadeUp .8s 1s both; }
-  #replay:active { transform: scale(.96); }
-
-  #note { display: none; margin-top: 22px; max-width: 340px; padding: 16px 18px; border-radius: 18px; text-align: center;
-    font-style: italic; line-height: 1.5; color: #e9eefb; background: rgba(255,255,255,.09);
-    border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-  #note.show { display: block; animation: fadeUp .8s .8s both; }
+  .result-body { display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding: var(--s5) var(--s4) var(--s5); }
+  .is-revealed .result-body > * { animation: fadeUp .7s var(--ease) var(--d, 0s) backwards; }
+  .result-body > :nth-child(1) { --d: .15s } .result-body > :nth-child(2) { --d: .3s } .result-body > :nth-child(3) { --d: .4s }
+  .result-body > :nth-child(4) { --d: .5s }  .result-body > :nth-child(5) { --d: .6s }
   @keyframes fadeUp { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
 
-  .countdown { margin-top: 24px; font-size: 13px; color: #a9b8d8; text-align: center; }
-  .countdown b { color: var(--gold); font-variant-numeric: tabular-nums; }
+  .info { max-width: 100%; }
+  #title { font-size: clamp(26px, 7vw, 34px); font-weight: 800; line-height: 1.12; letter-spacing: -.01em;
+    text-wrap: balance; overflow-wrap: anywhere; text-shadow: 0 2px 12px rgba(0,0,0,.4); }
+  #artist { margin-top: 6px; font-size: 17px; color: var(--gold); font-weight: 700; }
+  #artist:empty { display: none; }
 
-  /* ---------- THE SCENE: pinned to the bottom of the screen, with parallax on scroll ---------- */
+  #play { display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    width: min(100%, 300px); min-height: 56px; margin-top: var(--s5); padding: 0 var(--s5); border-radius: 999px; text-decoration: none;
+    font-weight: 800; font-size: 18px; color: #fff; letter-spacing: .02em;
+    background: linear-gradient(180deg, #ef4b57, var(--red)); border: 2px solid var(--gold);
+    box-shadow: 0 6px 18px rgba(216,52,63,.5), inset 0 1px 0 rgba(255,255,255,.4); transition: transform .2s, filter .2s; }
+  #play .ico { width: 22px; height: 22px; flex: none; }
+  #play:active { transform: scale(.96); }
+  @media (hover:hover) { #play:hover { transform: translateY(-2px); filter: brightness(1.07); } }
+  .playsub { margin-top: var(--s3); font-size: 13px; color: var(--ink-2); }
+
+  #replay { display: none; align-items: center; gap: var(--s2); margin-top: var(--s4); padding: 8px 16px; border-radius: 999px; cursor: pointer;
+    font: 800 14px var(--sans); color: var(--ink-2); background: transparent; border: 1px solid rgba(255,255,255,.22);
+    transition: background .2s, color .2s; }
+  #replay.show { display: inline-flex; }
+  #replay svg { width: 16px; height: 16px; }
+  #replay:active { transform: scale(.96); }
+  @media (hover:hover) { #replay:hover { background: rgba(255,255,255,.08); color: #fff; } }
+
+  #note { margin-top: var(--s5); max-width: 340px; padding: var(--s4) var(--s5); border-radius: 18px; text-align: center;
+    font-size: 15px; line-height: 1.5; color: #e9eefb; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #note::before { content: "\201C"; display: block; height: 22px; font: 700 44px / .8 var(--serif); color: var(--gold); }
+
+  .countdown { display: flex; flex-direction: column; align-items: center; gap: var(--s2); margin-top: var(--s6);
+    font-size: 13px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); text-align: center; }
+  .segs { display: flex; gap: 6px; }
+  .seg { min-width: 48px; padding: 8px 6px 6px; border-radius: 12px; display: grid; justify-items: center; gap: 3px;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); }
+  .seg b { font: 800 20px / 1 var(--sans); color: var(--gold); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+  .seg small { font-size: 11px; letter-spacing: .12em; color: var(--ink-2); }
+
+  .revealbtn { position: fixed; left: -9999px; top: 0; }
+  .revealbtn:focus { left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 8px); z-index: 10;
+    padding: 10px 18px; border-radius: 999px; border: 0; background: #fff; color: #0b1b3a; font: 800 14px var(--sans); cursor: pointer; }
+  #play:focus-visible, #replay:focus-visible, #mute:focus-visible, .revealbtn:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+  noscript p { position: relative; z-index: 6; margin: 80px 20px 0; text-align: center; color: var(--ink-2); }
+
+  @media (min-width: 760px) and (min-aspect-ratio: 5/4) {
+    main { justify-content: center; }
+    .stage { display: grid; column-gap: clamp(40px, 7vw, 104px); row-gap: var(--s5);
+      grid-template-columns: auto minmax(300px, 440px); grid-template-rows: auto 1fr auto;
+      grid-template-areas: "card head" "card result" "card count"; align-items: start; }
+    .head { grid-area: head; text-align: left; margin: 0; }
+    .eyebrow::before { display: none; }
+    h1 { font-size: clamp(44px, 4.6vw, 64px); }
+    .progress { margin-left: 0; }
+    .frame-wrap { grid-area: card; align-self: center; width: clamp(240px, calc(100dvh - var(--ground) - 170px), 440px); }
+    .result { grid-area: result; max-width: none; }
+    .mystery-wrap, .is-revealed .mystery-wrap, .reveal-wrap, .is-revealed .reveal-wrap { grid-template-rows: 1fr; }
+    .mystery { text-align: left; padding: 0 var(--s4); }
+    .reveal-clip { margin-inline: calc(var(--s4) * -1); }
+    .result-body { align-items: flex-start; text-align: left; padding: var(--s2) var(--s4) var(--s5); }
+    #play { width: auto; min-width: 260px; }
+    #note { text-align: left; }
+    .countdown { grid-area: count; flex-direction: row; align-items: center; align-self: end; gap: var(--s4); margin: 0; }
+  }
+  @media (max-height: 560px) and (orientation: landscape) { .frame-wrap { width: clamp(180px, calc(100dvh - var(--ground) - 120px), 330px); } }
+
+/* ---------- THE SCENE: pinned to the bottom of the screen, with parallax on scroll ---------- */
   .scene { position: fixed; left: 0; right: 0; bottom: 0; height: var(--ground); z-index: 3;
     pointer-events: none; overflow: hidden; }
   .scenefade { position: absolute; inset: 0;
@@ -140,7 +233,7 @@
      The numbers are chosen so the bottom edge of every sprite always stays behind a snow hill. */
   .sp { position: absolute; left: calc(50% + var(--cx) * var(--k) * 1px); bottom: calc(var(--rest) * var(--k) * 1px);
     height: calc(var(--h) * var(--k) * 1px); aspect-ratio: var(--ar);
-    transform: translate(-50%, calc(var(--tr, 0) * var(--p) * var(--k) * -1px)); will-change: transform; }
+    transform: translate(calc(-50% + var(--mx, 0) * var(--dx, 0) * var(--k) * 1px), calc(var(--tr, 0) * var(--p) * var(--k) * -1px)); will-change: transform; }
   .sp .in { position: absolute; inset: 0; overflow: hidden; }
   .sp img { position: absolute; max-width: none; display: block; }
   /* where the picture sits inside each png (percentages, so any file size with the same proportions works) */
@@ -171,9 +264,9 @@
   @keyframes breathe { 0%,100% { transform: scale(1, 1) } 50% { transform: scale(1.012, 1.04) } }
 
   /* speech bubble above the cat: pops in and out, the text is typed letter by letter */
-  .bubble { position: absolute; left: -.3em; bottom: calc(100% + .6em); width: max-content; max-width: calc(205px * var(--k));
+  .bubble { position: absolute; left: -.3em; bottom: calc(100% + .6em); width: max-content; max-width: max(190px, calc(205px * var(--k)));
     padding: .55em .95em; border-radius: 1.1em; background: #fff; color: #3a2e2e;
-    font: 800 calc(13.5px * var(--k)) / 1.25 'Nunito', sans-serif; text-align: left;
+    font: 800 clamp(13px, calc(13.5px * var(--k)), 17px) / 1.3 var(--sans); text-align: left;
     box-shadow: 0 6px 16px rgba(0,0,0,.35);
     opacity: 0; transform: translateY(10px) scale(.6); transform-origin: 1.9em 100%;
     transition: opacity .22s ease, transform .22s ease; }
@@ -190,41 +283,110 @@
     filter: drop-shadow(0 3px 5px rgba(0,0,0,.45)); }
   #paw.on { opacity: 1; }
 
-  @media (prefers-reduced-motion: reduce) { .hint, .bulb, .stars, .breathe { animation: none; } .sp, .stars { will-change: auto; } }
+  
+  /* depth: each layer drifts a little sideways with the mouse (desktop), far layers less */
+  .s-mtn, .s-mtnfill { --dx: -5 }
+  .s-cath { --dx: -9 }
+  .s-huts { --dx: -12 }
+  .s-trL, .s-trR { --dx: -16 }
+  .s-stA, .s-stB, .s-stC { --dx: -20 }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hint, .bulb, .stars, .breathe, .mystery-q { animation: none; }
+    .sp, .stars { will-change: auto; }
+    .is-revealed .result-body > * { animation: none; }
+    .mystery-wrap, .reveal-wrap, .progress i, .glow { transition: none; }
+    .is-revealed .bow { animation: none; }
+  }
+
 </style>
 </head>
 <body>
 
 <div class="sky"></div>
 <div class="stars"></div>
-<div class="lights" id="lights"></div>
-<button id="mute" aria-label="Sound on or off">🔊</button>
+<div class="lights" id="lights" aria-hidden="true"></div>
+<button id="mute" type="button" aria-label="Mute sound"></button>
+<button id="revealBtn" class="revealbtn" type="button">Reveal today's song without scratching</button>
+<noscript><p>This little advent calendar needs JavaScript to work.</p></noscript>
 
 <main>
-  <div class="eyebrow" id="eyebrow"></div>
-  <h1>Katarina's<br>Music Advent</h1>
-  <div class="date" id="dateLabel"></div>
+  <div class="stage">
+    <header class="head">
+      <div class="eyebrow" id="eyebrow"></div>
+      <h1>Katarina's<br>Music Advent</h1>
+      <div class="date" id="dateLabel"></div>
+      <div class="progress" id="progress" role="progressbar" aria-label="Songs opened so far" aria-valuemin="0"><i></i></div>
+    </header>
 
-  <div class="frame" id="frame">
-    <span class="bow">🎀</span>
-    <div class="card" id="card">
-      <img id="cover" alt="Album cover">
-      <div class="fallback">🎵</div>
-      <canvas id="scratch"></canvas>
-      <div class="hint" id="hint">👆<span>scratch here</span></div>
+    <div class="frame-wrap" id="frameWrap">
+      <div class="glow" aria-hidden="true"></div>
+      <div class="frame" id="frame">
+        <svg class="bow" viewBox="0 0 160 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="bwL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".45" stop-color="#eec65a"/><stop offset="1" stop-color="#b8862e"/></linearGradient>
+            <linearGradient id="bwD" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f6218"/><stop offset="1" stop-color="#d4a13c"/></linearGradient>
+            <linearGradient id="bwT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d98a"/><stop offset="1" stop-color="#b98a2c"/></linearGradient>
+            <radialGradient id="bwK" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#fff2c0"/><stop offset=".55" stop-color="#e0b04a"/><stop offset="1" stop-color="#a87a24"/></radialGradient>
+            <g id="bwLoop">
+              <path d="M77 61C66 40 44 10 22 12C4 14 2 44 20 55C34 63 58 66 77 63Z" fill="url(#bwL)" stroke="#9c6f1c" stroke-width=".8" stroke-linejoin="round"/>
+              <path d="M72 60C62 44 44 25 27 26C15 27 14 44 26 51C38 58 56 61 72 61Z" fill="url(#bwD)"/>
+              <path d="M23 15C38 14 56 30 69 49" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
+            </g>
+            <g id="bwTail">
+              <path d="M73 62L89 65L74 91L65 82L53 89Z" fill="url(#bwT)" stroke="#9c6f1c" stroke-width=".8" stroke-linejoin="round"/>
+              <path d="M80 67L66 84" fill="none" stroke="#7a520f" stroke-opacity=".35" stroke-width="1.2" stroke-linecap="round"/>
+            </g>
+          </defs>
+          <use href="#bwTail"/>
+          <use href="#bwTail" transform="translate(160 0) scale(-1 1)"/>
+          <use href="#bwLoop"/>
+          <use href="#bwLoop" transform="translate(160 0) scale(-1 1)"/>
+          <ellipse cx="80" cy="62" rx="12" ry="11" fill="url(#bwK)" stroke="#8a5f14" stroke-width=".8"/>
+          <path d="M71 58Q80 52 89 58" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <div class="card" id="card">
+          <img id="cover" alt="Album cover">
+          <div class="fallback" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3v11.3A3.5 3.5 0 1 0 11 17.5V8h6V3H9z"/></svg></div>
+          <canvas id="scratch" role="img" aria-label="Scratch card hiding today's song"></canvas>
+          <div class="hint" id="hint" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="40" height="40"><path d="M8 36c8-15 20-21 31-17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 7"/><circle cx="39" cy="19" r="6" fill="currentColor"/><circle cx="39" cy="19" r="11" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="2"/></svg>
+            <span>scratch here</span>
+          </div>
+        </div>
+      </div>
     </div>
-  </div>
 
-  <div class="info" id="info">
-    <div id="title"></div>
-    <div id="artist"></div>
-  </div>
+    <section class="result" id="result" aria-live="polite">
+      <div class="mystery-wrap"><div class="mystery-clip">
+        <div class="mystery">
+          <div class="mystery-q" aria-hidden="true">???</div>
+          <div class="mystery-sub" id="mysterySub">Scratch the card to find today's song</div>
+        </div>
+      </div></div>
 
-  <a id="play" href="#" target="_blank" rel="noopener">▶ Play this song</a>
-  <div class="playsub" id="playsub">Choose Spotify, Apple Music or Deezer</div>
-  <button id="replay" type="button">🎧 Hear the preview again</button>
-  <div id="note"></div>
-  <div class="countdown" id="countdown"></div>
+      <div class="reveal-wrap" id="revealZone" inert><div class="reveal-clip">
+        <div class="result-body">
+          <div class="info" id="info">
+            <div id="title"></div>
+            <div id="artist"></div>
+          </div>
+          <a id="play" href="#" target="_blank" rel="noopener">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+            Play this song
+          </a>
+          <div class="playsub" id="playsub">Choose Spotify, Apple Music or Deezer</div>
+          <button id="replay" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            Hear the preview again
+          </button>
+          <div id="note"></div>
+        </div>
+      </div></div>
+    </section>
+
+    <div class="countdown" id="countdown" role="timer"></div>
+  </div>
 </main>
 
 <!-- the snowy Zagreb scene (back to front) -->
@@ -379,8 +541,8 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function setScale() {                       // --k scales the whole scene to the screen
   const vw = innerWidth, vh = innerHeight;
-  let k = Math.min(1.6, Math.max(0.8, vw / 400));
-  if (vh < 640) k *= 0.8; else if (vh < 720) k *= 0.9;
+  let k = Math.min(1.2, Math.max(0.8, vw / 400));
+  k = Math.min(k, Math.max(0.55, vh / 760));      // the scene never swallows a short screen
   rootEl.style.setProperty("--k", k.toFixed(3));
 }
 setScale(); addEventListener("resize", setScale);
@@ -389,6 +551,7 @@ setScale(); addEventListener("resize", setScale);
 // so it works best after the scratch, when the page has become longer. It is limited to 0..1, so the layers can never
 // move further than planned (also not with the iPhone bounce at the top or bottom).
 let pNow = 0, lastP = -1;
+let mxAim = 0, mxNow = 0, lastMx = 0;      // mouse drift (desktop only)
 function updateParallax() {
   const se = document.scrollingElement || rootEl;
   const maxScroll = Math.max(0, se.scrollHeight - innerHeight);
@@ -400,6 +563,9 @@ function updateParallax() {
   if (Math.abs(aim - pNow) < 0.0006) pNow = aim;
   pNow = Math.max(0, Math.min(1, pNow));
   if (pNow !== lastP) { lastP = pNow; rootEl.style.setProperty("--p", pNow.toFixed(4)); }
+  mxNow += (mxAim - mxNow) * 0.06;
+  if (Math.abs(mxAim - mxNow) < 0.001) mxNow = mxAim;
+  if (mxNow !== lastMx) { lastMx = mxNow; rootEl.style.setProperty("--mx", mxNow.toFixed(4)); }
 }
 updateParallax();
 
@@ -580,22 +746,28 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) stopP
 // ---------- 2c. FILL THE PAGE ----------
 if (locked) {
   $("eyebrow").textContent = "Coming soon";
+  $("revealBtn").hidden = true; $("progress").hidden = true;
+  $("mysterySub").textContent = "Come back on " + fmt(startDate, { day: "numeric", month: "long" });
   $("dateLabel").textContent = "The first song opens on " + fmt(startDate, { day: "numeric", month: "long" });
 } else {
   $("eyebrow").textContent = "Today's song · " + (index + 1) + " of " + songs.length;
+  $("progress").setAttribute("aria-valuemax", songs.length); $("progress").setAttribute("aria-valuenow", index + 1);
+  requestAnimationFrame(() => requestAnimationFrame(() => $("progress").style.setProperty("--pct", ((index + 1) / songs.length * 100) + "%")));
   $("dateLabel").textContent = fmt(new Date(START.y, START.m, START.d + days), { weekday: "long", day: "numeric", month: "long" });
   $("play").href = song.link;
   $("note").textContent = NOTES[index + 1] || DEFAULT_NOTE;
   $("cover").onerror = () => $("card").classList.add("noimg");
+  $("cover").onload = () => $("frameWrap").style.setProperty("--cover", "url(" + JSON.stringify($("cover").currentSrc || $("cover").src) + ")");
   $("title").textContent = "…";
   loadMeta(song.id).then(m => {
     if (m) {
       $("title").textContent = m.title;
-      $("artist").textContent = m.artist || "Tap play to listen";
+      $("cover").alt = "Album cover of " + m.title;
+      $("artist").textContent = m.artist || "";
       if (m.cover) $("cover").src = m.cover; else $("card").classList.add("noimg");
     } else {
       $("title").textContent = "A mystery song 🎶";
-      $("artist").textContent = "Tap play to listen";
+      $("artist").textContent = "";
       $("card").classList.add("noimg");
     }
     if (PREVIEW_ON) findPreview(m).then(u => {
@@ -615,8 +787,9 @@ function tick() {
   const d = Math.floor(s / 86400); s -= d * 86400;
   const h = Math.floor(s / 3600); s -= h * 3600;
   const m = Math.floor(s / 60); s -= m * 60;
-  const t = (d ? d + "d " : "") + String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
-  $("countdown").innerHTML = (locked ? "First song in " : "Next song in ") + "<b>" + t + "</b> 🎁";
+  const pad = n => String(n).padStart(2, "0");
+  const seg = (v, l) => `<span class="seg"><b>${v}</b><small>${l}</small></span>`;
+  $("countdown").innerHTML = `<span>${locked ? "First song in" : "Next song in"}</span><span class="segs">${d ? seg(d, "d") : ""}${seg(pad(h), "h")}${seg(pad(m), "m")}${seg(pad(s), "s")}</span>`;
 }
 tick(); setInterval(tick, 1000);
 
@@ -624,18 +797,24 @@ tick(); setInterval(tick, 1000);
 function buildLights() {
   const W = innerWidth, n = Math.max(8, Math.round(W / 40)), step = W / n;
   const colors = ["#ff4d5a", "#ffd24d", "#4dd2ff", "#6dff8a", "#ff8ad8"];
-  let svg = `<svg width="${W}" height="60" viewBox="0 0 ${W} 60"><path d="M0 4`;
+  let svg = `<svg width="${W}" height="60" viewBox="0 0 ${W} 60" aria-hidden="true"><defs>`;
+  colors.forEach((c, i) => { svg += `<radialGradient id="lg${i}"><stop offset="0" stop-color="${c}" stop-opacity=".8"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`; });
+  svg += `</defs><path d="M0 4`;
   for (let i = 0; i < n; i++) svg += ` Q ${(i + .5) * step} 24 ${(i + 1) * step} 4`;
   svg += `" fill="none" stroke="#1b1b1b" stroke-width="2"/>`;
   for (let i = 0; i < n; i++) {
-    const x = (i + .5) * step, c = colors[i % colors.length];
-    svg += `<rect x="${x - 2.5}" y="11" width="5" height="6" rx="1" fill="#222"/>
-      <ellipse class="bulb" cx="${x}" cy="23" rx="5.5" ry="7.5" fill="${c}"
-        style="filter:drop-shadow(0 0 6px ${c});animation-delay:${(i % 5) * -.45}s;animation-duration:${1.6 + (i % 3) * .5}s"/>`;
+    const x = (i + .5) * step, ci = i % colors.length, c = colors[ci];
+    svg += `<g class="bulb" style="animation-delay:${(i % 5) * -.45}s;animation-duration:${1.6 + (i % 3) * .5}s">
+      <circle cx="${x}" cy="23" r="16" fill="url(#lg${ci})"/>
+      <rect x="${x - 2.5}" y="11" width="5" height="6" rx="1" fill="#222"/>
+      <ellipse cx="${x}" cy="23" rx="5.5" ry="7.5" fill="${c}"/></g>`;
   }
   $("lights").innerHTML = svg + "</svg>";
 }
 buildLights();
+// rebuild when the width changes (rotate / resize), not when the phone's address bar moves
+let lightsW = innerWidth, lightsT;
+addEventListener("resize", () => { clearTimeout(lightsT); lightsT = setTimeout(() => { if (innerWidth !== lightsW) { lightsW = innerWidth; buildLights(); } }, 150); });
 
 // ---------- 4b. THE CAT (breathing + blinking) ----------
 // Removes the white background of cat.png, crops it, and draws it on a canvas.
@@ -732,9 +911,12 @@ catImg.src = CAT_IMAGE;
 
 // ---------- 5. SOUND (Web Audio, no files needed) ----------
 let actx = null, master, noiseGain, noiseFilter, noiseBuf;
+const MUTE_ON  = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+const MUTE_OFF = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
+function setMuteIcon() { $("mute").innerHTML = muted ? MUTE_OFF : MUTE_ON; $("mute").setAttribute("aria-label", muted ? "Unmute sound" : "Mute sound"); }
 let muted = false;
 try { muted = localStorage.getItem("scratchsong-muted") === "1"; } catch (e) {}
-$("mute").textContent = muted ? "🔇" : "🔊";
+setMuteIcon();
 
 // iPhone: treat the page as "playback" audio, so the silent switch does not mute it
 if (IGNORE_SILENT_SWITCH) { try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {} }
@@ -801,7 +983,7 @@ function jingle() {
 $("mute").addEventListener("click", () => {
   muted = !muted;
   try { localStorage.setItem("scratchsong-muted", muted ? "1" : "0"); } catch (e) {}
-  $("mute").textContent = muted ? "🔇" : "🔊";
+  setMuteIcon();
   initAudio();
   if (master) master.gain.setTargetAtTime(muted ? 0 : 1, actx.currentTime, 0.02);
   if (!pvPrimed || pvLive) pv.muted = muted;
@@ -930,8 +1112,8 @@ function drawFoil() {
   ctx.font = `700 ${34 * u}px 'Mountains of Christmas', cursive`;
   const line1 = locked ? "Opens soon" : "Scratch to open", line2 = locked ? "Opens on " + fmt(startDate, { day: "numeric", month: "long" }) : "Today's song is hiding here";
   ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fillText(line1, W / 2 + 1.5 * u, H * .56 + 1.5 * u);
-  ctx.fillStyle = "#5b6478"; ctx.fillText(line1, W / 2, H * .56);
-  ctx.font = `700 ${15 * u}px Nunito, sans-serif`; ctx.fillStyle = "#6b7285"; ctx.fillText(line2, W / 2, H * .66);
+  ctx.fillStyle = "#3f485e"; ctx.fillText(line1, W / 2, H * .56);
+  ctx.font = `700 ${15 * u}px Nunito, sans-serif`; ctx.fillStyle = "#4d566b"; ctx.fillText(line2, W / 2, H * .66);
 }
 function setupCanvas() {
   const r = card.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2.5);
@@ -1000,7 +1182,8 @@ function checkProgress() {
   if (clear / total > 0.5) reveal(false);
 }
 function showDetails() {
-  $("info").classList.add("show"); $("play").classList.add("show"); $("playsub").classList.add("show"); $("note").classList.add("show");
+  document.body.classList.add("is-revealed");
+  $("revealZone").inert = false; $("revealBtn").hidden = true;
   $("hint").classList.add("gone");
   if (pvUrl) $("replay").classList.add("show");
 }
@@ -1094,6 +1277,12 @@ function showApproved() {
   say([APPROVED_TEXT], false);
 }
 addEventListener("scroll", () => { if ((window.scrollY || 0) > 24) showApproved(); }, { passive: true });
+// desktop has nothing to scroll: Pongo speaks up when the mouse first reaches the card
+$("frame").addEventListener("pointerenter", e => { if (e.pointerType === "mouse") showApproved(); });
+// keyboard / no-scratch route
+$("revealBtn").addEventListener("click", () => reveal(false));
+// the scene drifts a little with the mouse (desktop)
+if (!reduce) addEventListener("pointermove", e => { if (e.pointerType === "mouse") mxAim = (e.clientX / innerWidth - .5) * 2; }, { passive: true });
 
 // after the scratch: one of the sayings. The choice depends on the day, so it is the same after a refresh.
 function dayHash(n) {
