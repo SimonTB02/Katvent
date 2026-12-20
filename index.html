@@ -53,7 +53,10 @@
     color: #fff; font-size: 20px; cursor: pointer; }
   #mute:active { transform: scale(.92); }
 
+  /* min-height: the page is always a bit longer than the screen, so there is something to scroll
+     (that is what wakes up Pongo and the parallax before the card is scratched) */
   main { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center;
+    min-height: calc(100vh + 110px); min-height: calc(100dvh + 110px);
     padding: calc(env(safe-area-inset-top) + 64px) 20px calc(env(safe-area-inset-bottom) + var(--ground) + 24px); }
 
   .eyebrow { font-weight: 800; letter-spacing: .16em; text-transform: uppercase; font-size: 12px; color: var(--gold); opacity: .9; text-align: center; }
@@ -151,6 +154,8 @@
   .snowman { position: absolute; left: calc(50% + 168px * var(--k)); bottom: calc(8px * var(--k)); transform: translateX(-50%);
     font-style: normal; font-size: calc(24px * var(--k)); line-height: 1; filter: drop-shadow(0 3px 3px rgba(0,0,0,.3)); }
 
+  /* Pongo lives in his own layer on top of the scene, so his speech bubble is never cut off */
+  .catlayer { position: fixed; left: 0; right: 0; bottom: 0; height: var(--ground); z-index: 3; pointer-events: none; }
   .cat { position: absolute; left: calc(50% - 24px * var(--k)); bottom: calc(8px * var(--k)); width: calc(112px * var(--k));
     transform: translateX(-50%); opacity: 0; transition: opacity .8s; }
   .cat.ready { opacity: 1; }
@@ -158,14 +163,17 @@
   .breathe { transform-origin: 50% 100%; animation: breathe 4.2s ease-in-out infinite; }
   @keyframes breathe { 0%,100% { transform: scale(1, 1) } 50% { transform: scale(1.012, 1.04) } }
 
-  /* speech bubble above the cat */
-  .bubble { position: absolute; left: -.3em; bottom: calc(100% + .6em); padding: .55em .95em; border-radius: 1.1em;
-    background: #fff; color: #3a2e2e; font: 800 calc(13.5px * var(--k)) 'Nunito', sans-serif; white-space: nowrap;
-    box-shadow: 0 6px 16px rgba(0,0,0,.35); opacity: 0; transform: translateY(10px) scale(.6); transform-origin: 1.9em 100%; }
+  /* speech bubble above the cat: pops in and out, the text is typed letter by letter */
+  .bubble { position: absolute; left: -.3em; bottom: calc(100% + .6em); width: max-content; max-width: calc(205px * var(--k));
+    padding: .55em .95em; border-radius: 1.1em; background: #fff; color: #3a2e2e;
+    font: 800 calc(13.5px * var(--k)) / 1.25 'Nunito', sans-serif; text-align: left;
+    box-shadow: 0 6px 16px rgba(0,0,0,.35);
+    opacity: 0; transform: translateY(10px) scale(.6); transform-origin: 1.9em 100%;
+    transition: opacity .22s ease, transform .22s ease; }
   .bubble::after { content: ''; position: absolute; left: 1.5em; bottom: -.6em; border-style: solid;
     border-width: .65em .55em 0; border-color: #fff transparent transparent; }
-  .bubble.show { animation: bubblePop .55s .9s both cubic-bezier(.2,1.5,.4,1); }
-  @keyframes bubblePop { to { opacity: 1; transform: none } }
+  .bubble.show { opacity: 1; transform: none; transition: opacity .25s ease, transform .5s cubic-bezier(.2,1.5,.4,1); }
+  .bubble .bt-rest { visibility: hidden; }   /* the letters still to come: invisible, but they keep the bubble at its final size */
 
   #fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; }
 
@@ -241,9 +249,12 @@
   <div class="sp s-trR" style="--ar:0.97185;--h:58;--cx:520;--rest:12;--tr:3"><div class="in"><img src="trees.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
 
   <i class="snowman">⛄</i>
+</div>
 
+<!-- Pongo and his speech bubble -->
+<div class="catlayer" aria-hidden="true">
   <div class="cat" id="catWrap">
-    <div class="bubble" id="bubble">Pongo approved!</div>
+    <div class="bubble" id="bubble"><span class="bt-typed" id="bTyped"></span><span class="bt-rest" id="bRest"></span></div>
     <div class="breathe"><canvas id="cat"></canvas></div>
   </div>
 </div>
@@ -289,6 +300,24 @@ const CAT_IMAGE = "cat.png";
 
 // Scene: how many pixels of scrolling it takes for the parallax to reach its full effect
 const PARALLAX_DISTANCE = 350;
+
+// ---------- 0b. PONGO'S SPEECH BUBBLES ----------
+// Before the card is scratched: this bubble pops up as soon as she scrolls a little
+const APPROVED_TEXT = "Pongo approved!";
+// true = if she doesn't scroll, the bubble pops up when she starts scratching instead
+const APPROVED_ON_SCRATCH = true;
+// Seconds between the reveal and Pongo's new bubble
+const AFTER_DELAY = 1.1;
+// After the reveal Pongo says ONE of these. weight = how often (70 and 30 = about 30% of the days get the second one).
+// A saying with several parts is shown part by part, so there is never too much text at once.
+const SAYINGS = [
+  { weight: 70, parts: ["And Purr-prisingly no tuc tuc!"] },
+  { weight: 30, parts: ["I peeked a bit, more Yugo songs then techno.....", "what an influence"] }
+];
+// Days that always get a certain saying. The number is the day (0 = the first day), the value is the position in SAYINGS.
+const SAYINGS_FIXED = { 0: 0 };
+// The choice per day is fixed, so a refresh the same day shows the same saying.
+// Test: add ?say=0 or ?say=1 to the link to force a saying.
 
 // ---------- 1. YOUR SONGS (100 Spotify track IDs, in order) ----------
 // Song 1 plays on the START date, song 2 the day after, and so on.
@@ -896,6 +925,7 @@ function down(e) {
   initAudio();                          // works at once on desktop and Android; iPhone waits for the first tap (see 5b)
   decodePreview();
   primePreview();
+  if (APPROVED_ON_SCRATCH) showApproved();   // she did not scroll: Pongo speaks up when she starts scratching
   drawing = true; pressed = true;
   try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   last = pt(e); lastT = performance.now();
@@ -934,13 +964,13 @@ function checkProgress() {
 }
 function showDetails() {
   $("info").classList.add("show"); $("play").classList.add("show"); $("playsub").classList.add("show"); $("note").classList.add("show");
-  $("bubble").classList.add("show");     // "Pongo approved!"
   $("hint").classList.add("gone");
   if (pvUrl) $("replay").classList.add("show");
 }
 function reveal(silent) {
   if (revealed) return;
   revealed = true; drawing = false; pressed = false; scratchLevel(0);
+  approvedShown = true;                 // "Pongo approved!" is history, Pongo has something new to say
   hidePaw();
   if (REMEMBER) { try { localStorage.setItem(storeKey, "1"); } catch (e) {} }
   canvas.style.transition = "opacity .6s"; canvas.style.opacity = 0;
@@ -955,10 +985,12 @@ function reveal(silent) {
     else pendingSound = true;                                  // iPhone still waiting for a tap: play when the finger lifts
     if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
   }
+  setTimeout(sayAfterReveal, AFTER_DELAY * 1000);
 }
 
 if (alreadyRevealed && !locked) {
-  canvas.style.display = "none"; revealed = true; showDetails();
+  canvas.style.display = "none"; revealed = true; approvedShown = true; showDetails();
+  setTimeout(sayAfterReveal, 1200);
 } else {
   const begin = () => {
     setupCanvas();
@@ -975,6 +1007,74 @@ if (alreadyRevealed && !locked) {
   const fontsReady = document.fonts ? Promise.race([document.fonts.load("700 20px 'Mountains of Christmas'"), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
   fontsReady.then(begin);
 }
+
+// ---------- 8. PONGO'S SPEECH BUBBLES ----------
+// say(parts, type): shows the parts one after the other. Between two parts the bubble pops away and comes back.
+// type = true: every part is typed letter by letter, so only a little text is on screen at a time.
+var approvedShown = false;                 // var: this is also read by the functions above, before this line runs
+const bub = $("bubble"), bTyped = $("bTyped"), bRest = $("bRest");
+let bubbleToken = 0;                       // a new bubble cancels the one that is still being typed
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+async function say(parts, type) {
+  if (locked) return;
+  const token = ++bubbleToken;
+  if (bub.classList.contains("show")) {    // an old bubble is still there: it pops away first
+    bub.classList.remove("show");
+    await wait(320); if (token !== bubbleToken) return;
+  }
+  const typing = type && !reduce;
+  for (let i = 0; i < parts.length; i++) {
+    const text = parts[i];
+    if (i > 0) {                            // next part: pop away, change the text, pop back
+      bub.classList.remove("show");
+      await wait(320); if (token !== bubbleToken) return;
+    }
+    // the part still to come stays in the bubble as invisible text, so the bubble does not grow while typing
+    bTyped.textContent = typing ? "" : text;
+    bRest.textContent = typing ? text : "";
+    bub.classList.add("show");
+    if (typing) {
+      await wait(450); if (token !== bubbleToken) return;
+      for (let c = 1; c <= text.length; c++) {
+        bTyped.textContent = text.slice(0, c);
+        bRest.textContent = text.slice(c);
+        await wait(text[c - 1] === "." ? 110 : 42);
+        if (token !== bubbleToken) return;
+      }
+    }
+    if (i < parts.length - 1) {             // time to read, then on to the next part
+      await wait(Math.max(1800, text.length * 60));
+      if (token !== bubbleToken) return;
+    }
+  }
+}
+
+// before the scratch: "Pongo approved!" as soon as she scrolls a little
+function showApproved() {
+  if (approvedShown || revealed || locked) return;
+  approvedShown = true;
+  say([APPROVED_TEXT], false);
+}
+addEventListener("scroll", () => { if ((window.scrollY || 0) > 24) showApproved(); }, { passive: true });
+
+// after the scratch: one of the sayings. The choice depends on the day, so it is the same after a refresh.
+function dayHash(n) {
+  let x = Math.imul(n + 7919, 2654435761) >>> 0;
+  x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13;
+  return x % 100;
+}
+function pickSaying() {
+  const forced = params.get("say");
+  if (forced !== null && SAYINGS[parseInt(forced, 10)]) return SAYINGS[parseInt(forced, 10)];
+  if (SAYINGS_FIXED[days] != null && SAYINGS[SAYINGS_FIXED[days]]) return SAYINGS[SAYINGS_FIXED[days]];
+  const total = SAYINGS.reduce((s, x) => s + x.weight, 0);
+  const r = dayHash(days) / 100 * total;
+  let sum = 0;
+  for (const s of SAYINGS) { sum += s.weight; if (r < sum) return s; }
+  return SAYINGS[0];
+}
+function sayAfterReveal() { say(pickSaying().parts, true); }
 </script>
 </body>
 </html>
