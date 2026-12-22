@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1b3a">
+<meta name="description" content="A new song every day, hidden under a scratch card.">
+<title>Katarina's Music Advent 🎄</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  /* --k = scene scale (script, from screen size)   --p = scroll progress 0..1   --mx = mouse position -1..1 (desktop) */
+  :root {
+    --gold:#f6d78b; --gold2:#c99a3d; --red:#d8343f;
+    --ink-2:#b9c6e4; --ink-3:#8fa0c6;
+    --k:1; --p:0; --mx:0; --ground:calc(215px * var(--k));
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+    --ease:cubic-bezier(.2,.8,.2,1);
+    --serif:'Mountains of Christmas', Georgia, 'Times New Roman', serif;
+    --sans:'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  html { overflow-x: hidden; overscroll-behavior-y: none; }
+  body {
+    min-height: 100vh; min-height: 100dvh; background: #070f26; color: #fff;
+    font-family: var(--sans); line-height: 1.4;
+    overflow-x: hidden; max-width: 100%; -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  .frame, .scene, .catlayer, #mute { -webkit-user-select: none; user-select: none; }
+  .frame { -webkit-touch-callout: none; }
+
+  .sky { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(120% 80% at 50% 0%, #1f3f77 0%, #0e2147 45%, #070f26 100%); }
+  .stars { position: fixed; left: 0; right: 0; top: -60px; bottom: -60px; z-index: 0; pointer-events: none; opacity: .8;
+    transform: translateY(calc(var(--p) * -28px)); will-change: transform;
+    background-image:
+      radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 28% 8%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 47% 22%, #fff, transparent), radial-gradient(1px 1px at 63% 12%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 81% 20%, #fff, transparent), radial-gradient(1px 1px at 92% 9%, #fff, transparent),
+      radial-gradient(1px 1px at 8% 45%, #fff, transparent), radial-gradient(1.5px 1.5px at 90% 48%, #fff, transparent),
+      radial-gradient(1px 1px at 20% 70%, #fff, transparent), radial-gradient(1px 1px at 75% 66%, #fff, transparent);
+    animation: twinkleBg 4s ease-in-out infinite alternate; }
+  @keyframes twinkleBg { from { opacity: .35 } to { opacity: .9 } }
+
+  .lights { position: fixed; top: 0; left: 0; right: 0; height: 60px; z-index: 4; pointer-events: none; overflow: hidden; }
+  .lights svg { display: block; }
+  .bulb { animation: glow 2s ease-in-out infinite; }
+  @keyframes glow { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+
+  #mute { position: fixed; top: calc(env(safe-area-inset-top) + 52px); right: 14px; z-index: 6;
+    width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.12);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); color: #fff; cursor: pointer;
+    transition: background .2s, transform .2s; }
+  #mute:active { transform: scale(.92); }
+  @media (hover:hover) { #mute:hover { background: rgba(255,255,255,.2); } }
+
+  main { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center;
+    min-height: 100vh; min-height: 100dvh;
+    padding: calc(env(safe-area-inset-top) + 64px) var(--s5) calc(env(safe-area-inset-bottom) + var(--ground) + var(--s5)); }
+  @media (hover:none) { main { min-height: calc(100vh + 110px); min-height: calc(100dvh + 110px); } }
+
+  .stage { display: contents; }
+
+  .head { text-align: center; margin-bottom: var(--s6); }
+  .eyebrow { display: inline-flex; align-items: center; gap: var(--s3); min-height: 18px;
+    font-weight: 800; letter-spacing: .16em; text-transform: uppercase; font-size: 13px; color: var(--gold); }
+  .eyebrow:empty { visibility: hidden; }
+  .eyebrow::before, .eyebrow::after { content: ""; width: 24px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
+  .eyebrow::after { transform: scaleX(-1); }
+  h1 { margin: var(--s2) 0; font-family: var(--serif); font-weight: 700; font-size: clamp(34px, 9.5vw, 52px);
+    line-height: 1.02; text-wrap: balance; filter: drop-shadow(0 4px 14px rgba(0,0,0,.35)); }
+  .date { font-size: 16px; color: #cdd8f0; }
+  .progress { width: 120px; height: 4px; margin: var(--s3) auto 0; border-radius: 99px; overflow: hidden; background: rgba(255,255,255,.14); }
+  .progress i { display: block; height: 100%; width: var(--pct, 0%); border-radius: inherit;
+    background: linear-gradient(90deg, var(--gold2), var(--gold)); transition: width 1.2s var(--ease) .3s; }
+
+  /* ---------- title button + "tap me" arrow ---------- */
+  .titlebox { position: relative; display: inline-block; }
+  .title-btn { appearance: none; -webkit-appearance: none; display: inline-block; margin: 0; padding: 0 .04em; border: 0; border-radius: 14px;
+    font: inherit; letter-spacing: inherit; line-height: inherit; text-align: inherit; cursor: default;
+    color: transparent; -webkit-text-fill-color: transparent;
+    background: linear-gradient(180deg, #fff 20%, var(--gold) 100%); -webkit-background-clip: text; background-clip: text;
+    -webkit-tap-highlight-color: transparent; transition: filter .25s, transform .25s; }
+  .title-btn.on { cursor: pointer; }
+  @media (hover:hover) { .title-btn.on:hover { filter: drop-shadow(0 0 12px rgba(246,215,139,.75)); transform: translateY(-1px); } }
+  .title-btn.on:active { transform: scale(.98); }
+  .title-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 6px; }
+  .title-btn.nope { animation: titleNope .4s ease; }
+  .title-btn.unlocked-pop { animation: titleUnlock 1.2s ease; }
+  @keyframes titleNope { 0%,100% { transform: none } 25% { transform: translateX(-5px) } 75% { transform: translateX(5px) } }
+  @keyframes titleUnlock { 0%,100% { filter: drop-shadow(0 0 0 rgba(246,215,139,0)); transform: none }
+    40% { filter: drop-shadow(0 0 18px rgba(246,215,139,.95)); transform: scale(1.04) } }
+
+  .tapme { position: absolute; left: calc(100% - 10px); top: -8px; width: clamp(54px, 17vw, 84px);
+    pointer-events: none; opacity: 0; transition: opacity .4s; }
+  .tapme.show { opacity: 1; }
+  .tapme.gone { opacity: 0; }
+  .tapme svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 2px 4px rgba(0,0,0,.45)); }
+  .tapme .ln { fill: none; stroke: var(--gold); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+  .tapme.show .ln.a { animation: tapDraw .9s .1s ease-out forwards; }
+  .tapme.show .ln.b { animation: tapDraw .35s .9s ease-out forwards; }
+  .tapme.show .tapme-in { animation: tapBob 1.6s 1.4s ease-in-out infinite; }
+  .tapme-label { position: absolute; right: -2px; top: 100%; margin-top: -2px; white-space: nowrap; opacity: 0;
+    font: 700 clamp(15px, 4.4vw, 20px) / 1 var(--serif); color: var(--gold); text-shadow: 0 2px 6px rgba(0,0,0,.5); transform: rotate(-5deg); }
+  .tapme.show .tapme-label { animation: tapFade .4s 1.2s forwards; }
+  @keyframes tapDraw { from { opacity: 1; stroke-dashoffset: 1 } to { opacity: 1; stroke-dashoffset: 0 } }
+  @keyframes tapBob { 0%,100% { transform: translate(0,0) } 50% { transform: translate(-6px,-5px) } }
+  @keyframes tapFade { to { opacity: 1 } }
+  @media (prefers-reduced-motion: reduce) {
+    .tapme.show .ln, .tapme.show .tapme-in, .tapme.show .tapme-label, .title-btn.nope, .title-btn.unlocked-pop { animation: none; }
+    .tapme .ln { opacity: 1; stroke-dashoffset: 0; }
+    .tapme-label { opacity: 1; }
+    .title-btn, .tapme { transition: none; }
+  }
+
+  .frame-wrap { position: relative; width: min(78vw, 330px); }
+  @supports (width: 1dvh) {
+    .frame-wrap { width: clamp(200px, calc(100dvh - var(--ground) - 255px), min(78vw, 330px)); }
+  }
+  .glow { position: absolute; inset: -8%; z-index: 0; pointer-events: none; border-radius: 50%;
+    background-image: var(--cover, none); background-size: cover; background-position: center;
+    filter: blur(38px) saturate(1.5); opacity: 0; transition: opacity 1.6s ease; }
+  .is-revealed .glow { opacity: .5; }
+    /* the frame is only a transparent holder now. The wrapping (paper, ribbon, shadow) lives in .wrap,
+     so it can fade away when the card is scratched open and only the album cover stays */
+  .frame { position: relative; z-index: 1; width: 100%; padding: 18px; border-radius: 26px; }
+  .wrap { position: absolute; inset: 0; z-index: 0; border-radius: 26px; pointer-events: none;
+    transition: opacity 1.1s ease .15s, transform 1.1s var(--ease) .15s;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M7 3l1.2 3.8L12 8l-3.8 1.2L7 13l-1.2-3.8L2 8l3.8-1.2z' fill='%23f6d78b' fill-opacity='.55'/%3E%3Ccircle cx='21' cy='21' r='1.6' fill='%23f6d78b' fill-opacity='.45'/%3E%3C/svg%3E") 0 0 / 28px 28px,
+      linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,0) 38%, rgba(0,0,0,.2)),
+      linear-gradient(160deg, #d8343f, #a21c2b);
+    box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 60px rgba(216,52,63,.28), inset 0 0 0 1px rgba(255,255,255,.18); }
+  .wrap::before, .wrap::after { content: ""; position: absolute; pointer-events: none; z-index: 0;
+    box-shadow: 0 0 6px rgba(0,0,0,.4); }
+  .wrap::before { top: 0; bottom: 0; left: 50%; width: 30px; transform: translateX(-50%);
+    background: linear-gradient(90deg, #98691a, #e9c566 20%, #fff1bd 50%, #e9c566 80%, #98691a); }
+  .wrap::after { left: 0; right: 0; top: 50%; height: 30px; transform: translateY(-50%);
+    background: linear-gradient(180deg, #98691a, #e9c566 20%, #fff1bd 50%, #e9c566 80%, #98691a); }
+  .is-revealed .wrap { opacity: 0; transform: scale(1.04); }
+  .frame.pop { animation: framePop .7s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes framePop { 0% { transform: scale(1) } 40% { transform: scale(1.05) rotate(-1deg) } 100% { transform: scale(1) } }
+  /* the knot of the bow sits on the ribbon in the top border; the loops stand up, the short tails rest on the card.
+     On reveal the bow gives a little wiggle, then floats up and fades away together with the wrapping */
+  .bow { position: absolute; top: 6px; left: 50%; width: clamp(96px, 40%, 140px); height: auto; z-index: 3;
+    transform: translate(-50%, -62%); transform-origin: 50% 62%;
+    filter: drop-shadow(0 4px 4px rgba(0,0,0,.45)); pointer-events: none; }
+  .is-revealed .bow { animation: bowAway 1.2s .1s cubic-bezier(.3,.1,.3,1) both; }
+  @keyframes bowAway {
+    0%   { transform: translate(-50%, -62%) scale(1) rotate(0); opacity: 1 }
+    22%  { transform: translate(-50%, -62%) scale(1.14) rotate(-5deg); opacity: 1 }
+    45%  { transform: translate(-50%, -66%) scale(1.1) rotate(4deg); opacity: 1 }
+    100% { transform: translate(-50%, -150%) scale(.9) rotate(-3deg); opacity: 0 } }
+  /* the card is the "window" in the wrapping paper, with a thin gold trim. When the wrapping fades, the cover
+     grows to fill the whole frame (negative margin = the paper border) and gets a soft shadow instead of the trim */
+  .card { position: relative; z-index: 1; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: #111a33;
+    box-shadow: 0 0 0 2px rgba(246,215,139,.95), 0 0 0 3px rgba(70,8,14,.55), 0 5px 12px rgba(0,0,0,.4), inset 0 0 0 1px rgba(0,0,0,.25);
+    transition: margin 1.1s var(--ease) .25s, border-radius 1.1s var(--ease) .25s, box-shadow 1.1s ease .25s; }
+  .is-revealed .card { margin: -18px; border-radius: 26px;
+    box-shadow: 0 0 0 0 rgba(246,215,139,0), 0 0 0 0 rgba(70,8,14,0), 0 18px 50px rgba(0,0,0,.55), inset 0 0 0 1px rgba(0,0,0,.25); }
+  .card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card .fallback { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    color: rgba(255,255,255,.85); background: linear-gradient(135deg, #8e1f2c, #1f7a4d); }
+  .card .fallback svg { width: 38%; height: auto; }
+  .card.noimg img { display: none; }
+  .card.noimg .fallback { display: flex; }
+  #scratch { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+
+  .hint { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; transition: opacity .3s;
+    color: #3f485e; animation: wiggle 1.6s ease-in-out infinite; }
+  .hint span { font-size: 13px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+  .hint.gone { opacity: 0; }
+  @keyframes wiggle { 0%,100% { transform: translate(-50%, 0) } 50% { transform: translate(-30%, -14px) } }
+
+  .result { display: grid; width: 100%; max-width: 360px; -webkit-user-select: text; user-select: text; }
+  .mystery-wrap, .reveal-wrap { grid-area: 1 / 1; display: grid; }
+  .mystery-wrap { grid-template-rows: 1fr; transition: grid-template-rows .7s var(--ease), opacity .4s ease, visibility 0s; }
+  .is-revealed .mystery-wrap { grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows .7s var(--ease), opacity .4s ease, visibility 0s .7s; }
+  .reveal-wrap { grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .7s var(--ease), visibility 0s .7s; }
+  .is-revealed .reveal-wrap { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .7s var(--ease), visibility 0s; }
+  .mystery-clip, .reveal-clip { min-height: 0; overflow: hidden; }
+
+  .mystery { padding: var(--s5) var(--s4) var(--s3); text-align: center; }
+  .mystery-q { font: 700 clamp(30px, 8vw, 40px) / 1 var(--serif); letter-spacing: .2em; padding-left: .2em; color: var(--gold);
+    filter: blur(1.2px); animation: pulseQ 2.4s ease-in-out infinite alternate; }
+  @keyframes pulseQ { from { opacity: .3 } to { opacity: .7 } }
+  .mystery-sub { margin-top: var(--s2); font-size: 14px; color: var(--ink-2); }
+
+  .result-body { display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding: var(--s5) var(--s4) var(--s5); }
+  .is-revealed .result-body > * { animation: fadeUp .7s var(--ease) var(--d, 0s) backwards; }
+  .result-body > :nth-child(1) { --d: .15s } .result-body > :nth-child(2) { --d: .3s } .result-body > :nth-child(3) { --d: .4s }
+  .result-body > :nth-child(4) { --d: .5s }  .result-body > :nth-child(5) { --d: .6s }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
+
+  .info { max-width: 100%; }
+  #title { font-size: clamp(26px, 7vw, 34px); font-weight: 800; line-height: 1.12; letter-spacing: -.01em;
+    text-wrap: balance; overflow-wrap: anywhere; text-shadow: 0 2px 12px rgba(0,0,0,.4); }
+  #artist { margin-top: 6px; font-size: 17px; color: var(--gold); font-weight: 700; }
+  #artist:empty { display: none; }
+
+  #play { display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    width: min(100%, 300px); min-height: 56px; margin-top: var(--s5); padding: 0 var(--s5); border-radius: 999px; text-decoration: none;
+    font-weight: 800; font-size: 18px; color: #fff; letter-spacing: .02em;
+    background: linear-gradient(180deg, #ef4b57, var(--red)); border: 2px solid var(--gold);
+    box-shadow: 0 6px 18px rgba(216,52,63,.5), inset 0 1px 0 rgba(255,255,255,.4); transition: transform .2s, filter .2s; }
+  #play .ico { width: 22px; height: 22px; flex: none; }
+  #play:active { transform: scale(.96); }
+  @media (hover:hover) { #play:hover { transform: translateY(-2px); filter: brightness(1.07); } }
+  .playsub { margin-top: var(--s3); font-size: 13px; color: var(--ink-2); }
+
+  #replay { display: none; align-items: center; gap: var(--s2); margin-top: var(--s4); padding: 8px 16px; border-radius: 999px; cursor: pointer;
+    font: 800 14px var(--sans); color: var(--ink-2); background: transparent; border: 1px solid rgba(255,255,255,.22);
+    transition: background .2s, color .2s; }
+  #replay.show { display: inline-flex; }
+  #replay svg { width: 16px; height: 16px; }
+  #replay:active { transform: scale(.96); }
+  @media (hover:hover) { #replay:hover { background: rgba(255,255,255,.08); color: #fff; } }
+
+  #note { margin-top: var(--s5); max-width: 340px; padding: var(--s4) var(--s5); border-radius: 18px; text-align: center;
+    font-size: 15px; line-height: 1.5; color: #e9eefb; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #note::before { content: "\201C"; display: block; height: 22px; font: 700 44px / .8 var(--serif); color: var(--gold); }
+
+  .countdown { display: flex; flex-direction: column; align-items: center; gap: var(--s2); margin-top: var(--s6);
+    font-size: 13px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); text-align: center; }
+  .segs { display: flex; gap: 6px; }
+  .seg { min-width: 48px; padding: 8px 6px 6px; border-radius: 12px; display: grid; justify-items: center; gap: 3px;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); }
+  .seg b { font: 800 20px / 1 var(--sans); color: var(--gold); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+  .seg small { font-size: 11px; letter-spacing: .12em; color: var(--ink-2); }
+
+  .revealbtn { position: fixed; left: -9999px; top: 0; }
+  .revealbtn:focus { left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 8px); z-index: 10;
+    padding: 10px 18px; border-radius: 999px; border: 0; background: #fff; color: #0b1b3a; font: 800 14px var(--sans); cursor: pointer; }
+  #play:focus-visible, #replay:focus-visible, #mute:focus-visible, .revealbtn:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+  noscript p { position: relative; z-index: 6; margin: 80px 20px 0; text-align: center; color: var(--ink-2); }
+
+  @media (min-width: 760px) and (min-aspect-ratio: 5/4) {
+    main { justify-content: center; }
+    .stage { display: grid; column-gap: clamp(40px, 7vw, 104px); row-gap: var(--s5);
+      grid-template-columns: auto minmax(300px, 440px); grid-template-rows: auto 1fr auto;
+      grid-template-areas: "card head" "card result" "card count"; align-items: start; }
+    .head { grid-area: head; text-align: left; margin: 0; }
+    .eyebrow::before { display: none; }
+    h1 { font-size: clamp(44px, 4.6vw, 64px); }
+    .progress { margin-left: 0; }
+    .frame-wrap { grid-area: card; align-self: center; width: clamp(240px, calc(100dvh - var(--ground) - 170px), 440px); }
+    .result { grid-area: result; max-width: none; }
+    .mystery-wrap, .is-revealed .mystery-wrap, .reveal-wrap, .is-revealed .reveal-wrap { grid-template-rows: 1fr; }
+    .mystery { text-align: left; padding: 0 var(--s4); }
+    .reveal-clip { margin-inline: calc(var(--s4) * -1); }
+    .result-body { align-items: flex-start; text-align: left; padding: var(--s2) var(--s4) var(--s5); }
+    #play { width: auto; min-width: 260px; }
+    #note { text-align: left; }
+    .countdown { grid-area: count; flex-direction: row; align-items: center; align-self: end; gap: var(--s4); margin: 0; }
+  }
+  @media (max-height: 560px) and (orientation: landscape) { .frame-wrap { width: clamp(180px, calc(100dvh - var(--ground) - 120px), 330px); } }
+
+/* ---------- THE SCENE: pinned to the bottom of the screen, with parallax on scroll ---------- */
+  .scene { position: fixed; left: 0; right: 0; bottom: 0; height: var(--ground); z-index: 3;
+    pointer-events: none; overflow: hidden; }
+  .scenefade { position: absolute; inset: 0;
+    background: linear-gradient(to bottom, rgba(7,15,38,0), rgba(7,15,38,.97) calc(40px * var(--k)), #070f26 100%); }
+  .hill { position: absolute; left: 0; bottom: 0; width: 100%; height: calc(80px * var(--k)); display: block; }
+
+  /* a sprite = a cropped part of a png. --h height, --cx offset from the centre, --rest height above the bottom,
+     --tr how far it rises while scrolling (parallax). All of them are multiplied by --k.
+     The numbers are chosen so the bottom edge of every sprite always stays behind a snow hill. */
+  .sp { position: absolute; left: calc(50% + var(--cx) * var(--k) * 1px); bottom: calc(var(--rest) * var(--k) * 1px);
+    height: calc(var(--h) * var(--k) * 1px); aspect-ratio: var(--ar);
+    transform: translate(calc(-50% + var(--mx, 0) * var(--dx, 0) * var(--k) * 1px), calc(var(--tr, 0) * var(--p) * var(--k) * -1px)); will-change: transform; }
+  .sp .in { position: absolute; inset: 0; overflow: hidden; }
+  .sp img { position: absolute; max-width: none; display: block; }
+  /* where the picture sits inside each png (percentages, so any file size with the same proportions works) */
+  .s-mtn   img { width: 100%;     left: 0;         top: -32.865%; }
+  .s-cath  img { width: 128.763%; left: -18.331%;  top: -5.044%; }
+  .s-huts  img { width: 104.174%; left: -2.087%;   top: -58.696%; }
+  .s-trL   img { width: 206.623%; left: -1.159%;   top: -18.513%; }
+  .s-trR   img { width: 212.606%; left: -110.903%; top: -23.510%; }
+  .s-stA   img { width: 353.541%; left: -26.912%;  top: -49.789%; }
+  .s-stB   img { width: 381.651%; left: -139.755%; top: -41.685%; }
+  .s-stC   img { width: 348.603%; left: -222.626%; top: -42.886%; }
+  /* the mountain fades out at its sides (not at the bottom: the snow hills cover the bottom) */
+  .s-mtn, .s-mtnfill { -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+           mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent); }
+  /* a soft snow base behind the mountain: if its lower part is see-through anywhere, you see snow and never the dark sky */
+  .s-mtnfill .in { background: linear-gradient(to bottom, rgba(233,240,252,0), #e3ebfa 45%, #cfdcf5); }
+
+  .snowman { position: absolute; left: calc(50% + 168px * var(--k)); bottom: calc(8px * var(--k)); transform: translateX(-50%);
+    font-style: normal; font-size: calc(24px * var(--k)); line-height: 1; filter: drop-shadow(0 3px 3px rgba(0,0,0,.3)); }
+
+  /* Pongo lives in his own layer on top of the scene, so his speech bubble is never cut off */
+  .catlayer { position: fixed; left: 0; right: 0; bottom: 0; height: var(--ground); z-index: 3; pointer-events: none; }
+  .cat { position: absolute; left: calc(50% - 24px * var(--k)); bottom: calc(8px * var(--k)); width: calc(112px * var(--k));
+    transform: translateX(-50%); opacity: 0; transition: opacity .8s; }
+  .cat.ready { opacity: 1; }
+  .cat canvas { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 8px rgba(0,0,0,.3)); }
+  .breathe { transform-origin: 50% 100%; animation: breathe 4.2s ease-in-out infinite; }
+  @keyframes breathe { 0%,100% { transform: scale(1, 1) } 50% { transform: scale(1.012, 1.04) } }
+
+  /* speech bubble above the cat: pops in and out, the text is typed letter by letter */
+  .bubble { position: absolute; left: -.3em; bottom: calc(100% + .6em); width: max-content; max-width: max(190px, calc(205px * var(--k)));
+    padding: .55em .95em; border-radius: 1.1em; background: #fff; color: #3a2e2e;
+    font: 800 clamp(13px, calc(13.5px * var(--k)), 17px) / 1.3 var(--sans); text-align: left;
+    box-shadow: 0 6px 16px rgba(0,0,0,.35);
+    opacity: 0; transform: translateY(10px) scale(.6); transform-origin: 1.9em 100%;
+    transition: opacity .22s ease, transform .22s ease; }
+  .bubble::after { content: ''; position: absolute; left: 1.5em; bottom: -.6em; border-style: solid;
+    border-width: .65em .55em 0; border-color: #fff transparent transparent; }
+  .bubble.show { opacity: 1; transform: none; transition: opacity .25s ease, transform .5s cubic-bezier(.2,1.5,.4,1); }
+  .bubble .bt-rest { visibility: hidden; }   /* the letters still to come: invisible, but they keep the bubble at its final size */
+
+  #fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; }
+
+  /* the paw cursor */
+  #paw { position: fixed; left: 0; top: 0; width: 54px; height: 54px; margin: -27px 0 0 -27px; z-index: 7;
+    pointer-events: none; opacity: 0; transition: opacity .15s; will-change: transform;
+    filter: drop-shadow(0 3px 5px rgba(0,0,0,.45)); }
+  #paw.on { opacity: 1; }
+
+  
+  /* depth: each layer drifts a little sideways with the mouse (desktop), far layers less */
+  .s-mtn, .s-mtnfill { --dx: -5 }
+  .s-cath { --dx: -9 }
+  .s-huts { --dx: -12 }
+  .s-trL, .s-trR { --dx: -16 }
+  .s-stA, .s-stB, .s-stC { --dx: -20 }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hint, .bulb, .stars, .breathe, .mystery-q { animation: none; }
+    .sp, .stars { will-change: auto; }
+    .is-revealed .result-body > * { animation: none; }
+    .mystery-wrap, .reveal-wrap, .progress i, .glow { transition: none; }
+    .is-revealed .bow { animation: none; opacity: 0; }
+    .wrap, .card { transition: none; }
+  }
+
+</style>
+</head>
+<body>
+
+<div class="sky"></div>
+<div class="stars"></div>
+<div class="lights" id="lights" aria-hidden="true"></div>
+<button id="mute" type="button" aria-label="Mute sound"></button>
+<button id="revealBtn" class="revealbtn" type="button">Reveal today's song without scratching</button>
+<noscript><p>This little advent calendar needs JavaScript to work.</p></noscript>
+
+<main>
+  <div class="stage">
+    <header class="head">
+      <div class="eyebrow" id="eyebrow"></div>
+      <div class="titlebox">
+        <h1><button type="button" class="title-btn" id="titleBtn" aria-disabled="true">Katarina's<br>Music Advent</button></h1>
+        <div class="tapme" id="tapMe" aria-hidden="true" hidden>
+          <div class="tapme-in">
+            <svg viewBox="0 0 80 70"><path class="ln a" pathLength="1" d="M70 62C68 32 44 16 16 21"/><path class="ln b" pathLength="1" d="M28 8L15 21L30 31"/></svg>
+          </div>
+          <span class="tapme-label">tap me</span>
+        </div>
+      </div>
+      <div class="date" id="dateLabel"></div>
+      <div class="progress" id="progress" role="progressbar" aria-label="Songs opened so far" aria-valuemin="0"><i></i></div>
+    </header>
+
+    <div class="frame-wrap" id="frameWrap">
+      <div class="glow" aria-hidden="true"></div>
+      <div class="frame" id="frame">
+        <div class="wrap" aria-hidden="true"></div>
+        <svg class="bow" viewBox="0 0 160 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="bwL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".45" stop-color="#eec65a"/><stop offset="1" stop-color="#b8862e"/></linearGradient>
+            <linearGradient id="bwD" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f6218"/><stop offset="1" stop-color="#d4a13c"/></linearGradient>
+            <linearGradient id="bwT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d98a"/><stop offset="1" stop-color="#b98a2c"/></linearGradient>
+            <radialGradient id="bwK" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#fff2c0"/><stop offset=".55" stop-color="#e0b04a"/><stop offset="1" stop-color="#a87a24"/></radialGradient>
+            <g id="bwLoop">
+              <path d="M77 61C66 40 44 10 22 12C4 14 2 44 20 55C34 63 58 66 77 63Z" fill="url(#bwL)" stroke="#9c6f1c" stroke-width=".8" stroke-linejoin="round"/>
+              <path d="M72 60C62 44 44 25 27 26C15 27 14 44 26 51C38 58 56 61 72 61Z" fill="url(#bwD)"/>
+              <path d="M23 15C38 14 56 30 69 49" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
+            </g>
+            <g id="bwTail">
+              <path d="M73 62L89 65L74 91L65 82L53 89Z" fill="url(#bwT)" stroke="#9c6f1c" stroke-width=".8" stroke-linejoin="round"/>
+              <path d="M80 67L66 84" fill="none" stroke="#7a520f" stroke-opacity=".35" stroke-width="1.2" stroke-linecap="round"/>
+            </g>
+          </defs>
+          <use href="#bwTail"/>
+          <use href="#bwTail" transform="translate(160 0) scale(-1 1)"/>
+          <use href="#bwLoop"/>
+          <use href="#bwLoop" transform="translate(160 0) scale(-1 1)"/>
+          <ellipse cx="80" cy="62" rx="12" ry="11" fill="url(#bwK)" stroke="#8a5f14" stroke-width=".8"/>
+          <path d="M71 58Q80 52 89 58" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <div class="card" id="card">
+          <img id="cover" alt="Album cover">
+          <div class="fallback" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3v11.3A3.5 3.5 0 1 0 11 17.5V8h6V3H9z"/></svg></div>
+          <canvas id="scratch" role="img" aria-label="Scratch card hiding today's song"></canvas>
+          <div class="hint" id="hint" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="40" height="40"><path d="M8 36c8-15 20-21 31-17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 7"/><circle cx="39" cy="19" r="6" fill="currentColor"/><circle cx="39" cy="19" r="11" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="2"/></svg>
+            <span>scratch here</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section class="result" id="result" aria-live="polite">
+      <div class="mystery-wrap"><div class="mystery-clip">
+        <div class="mystery">
+          <div class="mystery-q" aria-hidden="true">???</div>
+          <div class="mystery-sub" id="mysterySub">Scratch the card to find today's song</div>
+        </div>
+      </div></div>
+
+      <div class="reveal-wrap" id="revealZone" inert><div class="reveal-clip">
+        <div class="result-body">
+          <div class="info" id="info">
+            <div id="title"></div>
+            <div id="artist"></div>
+          </div>
+          <a id="play" href="#" target="_blank" rel="noopener">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+            Play this song
+          </a>
+          <div class="playsub" id="playsub">Choose Spotify, Apple Music or Deezer</div>
+          <button id="replay" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            Hear the preview again
+          </button>
+          <div id="note"></div>
+        </div>
+      </div></div>
+    </section>
+
+    <div class="countdown" id="countdown" role="timer"></div>
+  </div>
+</main>
+
+<!-- the snowy Zagreb scene (back to front) -->
+<div class="scene" id="scene" aria-hidden="true">
+  <div class="scenefade"></div>
+
+  <!-- back hill -->
+  <svg class="hill" viewBox="0 0 400 80" preserveAspectRatio="none">
+    <defs><linearGradient id="hb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfdcf5"/><stop offset="1" stop-color="#b7c9ec"/></linearGradient></defs>
+    <path d="M0 24 C80 14 150 20 230 26 C290 30 350 18 400 12 L400 80 L0 80Z" fill="url(#hb)"/>
+  </svg>
+
+  <!-- far layers (they move the most while scrolling). The mountain is ~17% bigger and starts 26px lower than before, with the same peak height,
+       so its bottom edge stays hidden below the screen even when scrolled all the way down -->
+  <div class="sp s-mtnfill" style="--ar:4.488;--h:86;--cx:-175;--rest:-34;--tr:26"><div class="in"></div></div>
+  <div class="sp s-mtn"  style="--ar:2.19332;--h:176;--cx:-175;--rest:-34;--tr:26"><div class="in"><img src="sljeme.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
+  <div class="sp s-cath" style="--ar:0.65082;--h:150;--cx:150;--rest:20;--tr:7"><div class="in"><img src="cath.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
+  <div class="sp s-huts" style="--ar:2.89372;--h:68;--cx:110;--rest:18;--tr:5"><div class="in"><img src="huts.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
+
+  <!-- front hill -->
+  <svg class="hill" viewBox="0 0 400 80" preserveAspectRatio="none">
+    <defs><linearGradient id="hf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbe6fb"/></linearGradient></defs>
+    <path d="M0 48 C70 40 140 46 210 49 C270 51 340 44 400 38 L400 80 L0 80Z" fill="url(#hf)"/>
+  </svg>
+
+  <!-- trees on the front hill (the extra ones at the far sides only show on wide screens) -->
+  <div class="sp s-trL" style="--ar:0.9557;--h:62;--cx:-180;--rest:9;--tr:2"><div class="in"><img src="trees.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
+  <div class="sp s-trL" style="--ar:0.9557;--h:78;--cx:-330;--rest:11;--tr:2"><div class="in"><img src="trees.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
+  <div class="sp s-trR" style="--ar:0.97185;--h:70;--cx:340;--rest:11;--tr:2"><div class="in"><img src="trees.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
+  <div class="sp s-trL" style="--ar:0.9557;--h:60;--cx:-500;--rest:11;--tr:2"><div class="in"><img src="trees.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
+  <div class="sp s-trR" style="--ar:0.97185;--h:58;--cx:520;--rest:11;--tr:2"><div class="in"><img src="trees.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
+
+  <!-- the three stools in front of the market stalls (stools.png, cut into three) -->
+  <div class="sp s-stB" style="--ar:0.72506;--h:23;--cx:104;--rest:23;--tr:3"><div class="in"><img src="stools.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
+  <div class="sp s-stA" style="--ar:0.74473;--h:24;--cx:83;--rest:19;--tr:3"><div class="in"><img src="stools.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
+  <div class="sp s-stC" style="--ar:0.71743;--h:25;--cx:125;--rest:19;--tr:3"><div class="in"><img src="stools.png" alt="" decoding="async" onerror="this.closest('.sp').style.display='none'"></div></div>
+
+  <i class="snowman">⛄</i>
+</div>
+
+<!-- Pongo and his speech bubble -->
+<div class="catlayer" aria-hidden="true">
+  <div class="cat" id="catWrap">
+    <div class="bubble" id="bubble"><span class="bt-typed" id="bTyped"></span><span class="bt-rest" id="bRest"></span></div>
+    <div class="breathe"><canvas id="cat"></canvas></div>
+  </div>
+</div>
+
+<canvas id="fx"></canvas>
+
+<svg id="paw" viewBox="-55 -55 110 110" aria-hidden="true">
+  <g fill="#fffdf8" stroke="#4a3434" stroke-width="5" stroke-linejoin="round">
+    <ellipse cx="0" cy="18" rx="36" ry="32"/>
+    <ellipse cx="-34" cy="-16" rx="14" ry="19" transform="rotate(-20 -34 -16)"/>
+    <ellipse cx="-12" cy="-34" rx="14" ry="19" transform="rotate(-6 -12 -34)"/>
+    <ellipse cx="12" cy="-34" rx="14" ry="19" transform="rotate(6 12 -34)"/>
+    <ellipse cx="34" cy="-16" rx="14" ry="19" transform="rotate(20 34 -16)"/>
+  </g>
+  <g fill="#f4a3b4">
+    <path d="M0 4 C20 4 26 22 16 32 Q0 28 -16 32 C-26 22 -20 4 0 4Z"/>
+    <ellipse cx="-34" cy="-14" rx="7" ry="9" transform="rotate(-20 -34 -14)"/>
+    <ellipse cx="-12" cy="-32" rx="7" ry="9" transform="rotate(-6 -12 -32)"/>
+    <ellipse cx="12" cy="-32" rx="7" ry="9" transform="rotate(6 12 -32)"/>
+    <ellipse cx="34" cy="-14" rx="7" ry="9" transform="rotate(20 34 -14)"/>
+  </g>
+</svg>
+
+<script>
+// ---------- 0. SETTINGS ----------
+// false = the card is covered again every time the page is opened or refreshed
+// true  = once scratched, the song stays revealed for the rest of that day
+const REMEMBER = false;
+
+// iPhone: true = sound also plays when the phone's silent switch is on (needs iOS 16.4 or newer)
+const IGNORE_SILENT_SWITCH = true;
+
+// Preview: a short clip that plays when the card is revealed
+const PREVIEW_ON       = true;  // false = no preview at all
+const PREVIEW_SECONDS  = 8;     // length of the clip (previews are 30 s long, so max about 25)
+const PREVIEW_START    = 0;     // start second in the 30 s preview (try 10 or 15 for a livelier part)
+const PREVIEW_DELAY    = 0.9;   // seconds to wait after the reveal jingle
+const PREVIEW_FADE_IN  = 1.2;   // seconds of fade-in
+const PREVIEW_FADE_OUT = 2.2;   // seconds of fade-out
+
+// The cat picture, saved next to index.html
+const CAT_IMAGE = "cat.png";
+
+// Parallax: the scene moves with how far down the page she is (top = no movement, bottom of the page = full movement).
+// PARALLAX_MIN_RANGE: on a short page (before the scratch) the effect is spread over at least this many pixels of scrolling,
+//                     so there it only reaches part of its full effect.
+// PARALLAX_SMOOTH: 0.05 = very floaty, 0.3 = follows the finger closely, 1 = no smoothing.
+const PARALLAX_MIN_RANGE = 240;
+const PARALLAX_SMOOTH    = 0.14;
+
+// ---------- 0b. PONGO'S SPEECH BUBBLES ----------
+// Before the card is scratched: this bubble pops up as soon as she scrolls a little
+const APPROVED_TEXT = "Pongo approved!";
+// true = if she doesn't scroll, the bubble pops up when she starts scratching instead
+const APPROVED_ON_SCRATCH = true;
+// Seconds between the reveal and Pongo's new bubble
+const AFTER_DELAY = 1.1;
+// After the reveal Pongo says ONE of these. weight = how often (70 and 30 = about 30% of the days get the second one).
+// A saying with several parts is shown part by part, so there is never too much text at once.
+const SAYINGS = [
+  { weight: 70, parts: ["And Purr-prisingly no tuc tuc!"] },
+  { weight: 30, parts: ["I peeked a bit, more Yugo songs then techno.....", "what an influence"] }
+];
+// Days that always get a certain saying. The number is the day (0 = the first day), the value is the position in SAYINGS.
+const SAYINGS_FIXED = { 0: 0 };
+// The choice per day is fixed, so a refresh the same day shows the same saying.
+// Test: add ?say=0 or ?say=1 to the link to force a saying.
+
+// ---------- 1. YOUR SONGS (100 Spotify track IDs, in order) ----------
+// Song 1 plays on the START date, song 2 the day after, and so on.
+// Title, artist, cover and preview are looked up automatically.
+const SPOTIFY_IDS = [
+  "3YU5kaYun2AdIII0AqFJRN","0HWjXL4layDbYbCj21uzd8","0gwq583qFgPczMTFBCB9wu","5MtnBnVmrkMsBjl5af3gRb","4w6fEGrluheE0MtiPUe0hJ",
+  "4y31VcNe2CESLzUZ7vQN7f","1PHlNckjnBedkWSNhQ6nvr","17CWWoszMuoGecCJzmOubE","12bYYQaLqHliSXvRIYlq8G","7hRONrycsiAWTe6C6y9dEn",
+  "37BTh5g05cxBIRYMbw8g2T","0nP8XXnfBQnP3jllQj6f4K","764EyTlmlcqOlf1FyBPYif","6piNkjWXxR0Y81AdtEfQlK","1vMAVukqG9AX4l0KRV1yal",
+  "5AIvCO5v2mYxM3EtkxKz4T","4sOX1nhpKwFWPvoMMExi3q","37UCSVSqiPGdR1DijOFyYY","044HtxqRCHIQvJhZ4LWt4z","2hCc09htDSAQobdmbYWryY",
+  "1wRvvl4diSD8ajCDHWnn1c","2Yi9J5Z5U6a34l5enJgnkN","05mRvdy1w3YtLhz2sHYzrB","33IOhptvC2Qoy2UhjiHXLV","5fNhgyiuBMwRL3R3KRCEUE",
+  "0hquQWY3xvYqN4qtiquniF","5oV1YjM2rtyZ55txHHsFUu","3s4WNh0WnfhwvIlrp6RTBj","3MFa9idQuY4iJLWsZl3tIQ","29KiGwvYBw6JGQWrAlLhGg",
+  "1Bhm5HNO1cq8olDbBmokyL","5iQk6iwZ9xXVcv8dxBkeRj","0qRR9d89hIS0MHRkQ0ejxX","7kqJYwslL9On4GkYviioFG","6hKLaBGGh3Q4HohBByoQYC",
+  "1JzF2beR76cvyy9zgzuMGV","4hFDFmMnSYZ32ssqNUOCjt","3z1qPPLWf0ytO4NyHS8pqS","28IIAhPoJXM2Q0IRXtGmUf","0RZyUsKfiC7MtiGKatCtGc",
+  "14sQta31XCvSwrysLqdp3G","4h9TZLHS7AZ30pt5c1o5Em","5W1mx7Oeg2HxmASrth1nTt","50Kos51iL8QzaL72EBuYKq","6oXl3uSpSodmkClmCP16Nt",
+  "6dgkHkbtXg4mGwRPJiE1LV","5f6YuUUT5XI0e2Jh22Yrsy","62PIx4LkcpnwxXdGmdFvzq","2nqPiVE7vKPiHyttanWfXi","7rFC4ODFGcrWKvlP6uAAEz",
+  "0IuWUMHgsPlOoJMyS5BMDb","73ACPH1HBxaFvjbPqvs5O2","4Vkzro5ZYfwsib4Sm8PMs5","7lNxQksP0anFNGEq8zsjMS","5TFD2bmFKGhoCRbX61nXY5",
+  "2kzIodv9WfOEBFJsVLupFz","4rHZZAmHpZrA3iH5zx8frV","1mskmld5ZKEhRaNvYVPoqZ","24lCQwPdrekBLHCWyDT7De","7jURkEKDVEm9sHueqUX0ko",
+  "6SvlfrQYzUsW5UQUpUpy26","5u5MpBnvJejW9dHPrfWEXZ","2gRJDJb8aAjAOzSrv1EPMe","1FfQBZ3S6nUFmpLXz5csIJ","7KkdYJqxvq4ZFq9gvFy06v",
+  "3FNgEedEvHvkqvdklT9hKz","49G1QitwJ7FLFqUS8b9Onp","5B0fiSb1UshQzXLNd9sQ81","5HpyAE2VqYmT5thP5QboGW","4gq0LPuhBNoJl2aHWfFrkD",
+  "54dDIp573rJzm1phiR7qcI","1d1B0o6MT7cMUu5Xd8zTiK","1xzi1Jcr7mEi9K2RfzLOqS","673evkde3J0TA7JxdCClDd","4T6HLdP6OcAtqC6tGnQelG",
+  "1bcZHf64xOalMif12Fy7jc","3NNLqvlR52mcXTiaV1wCmt","2QpUWi6VSNOt2WyH5FIeLD","4WH5g5hyfQxgN94JGNOUZk","1dCSj3mSC1mulxiBoWgDNV",
+  "439OOP15ChJ1t0crLINUYc","3L8eVLpSZQgN69Pw3o1MCa","4GLWFV3u6Rihhyddm0KtaW","5LgdenomGyn6bfeXQ45UvT","6g9ByCKmTqq1hwuMRXA8Xt",
+  "4Dm32oO01YpIubCHaAtKkN","6TWEilSWDg8dCyTDIRqb50","7CRCNnNEYWeAVmpqVa2KVg","7sKDftgGirHWTVFMtJoDoh","2IV6ArKIuTpNxqXCCHd0mG",
+  "5W9KXaUHasNgdram95MDLN","5MzjQ95rdB2xt9DNa2IzaC","6tp27J7xy18DQiQXut3GsF","6OEolOOk9Gh9bqkdpfIOl0","4odiyU3myG29Ld0wurMfE8",
+  "2UmY8P75MAgyzIpQ9lNbMC","0JdKB06zZsPXmfvQVeJS35","1HbzNmt996DOgTq4MSo2jd","03ZfZqyXvICBNpaEw9L0Wj","754kgU5rWscRTfvlsuEwFp"
+];
+// song.link/s/<id> = the Odesli page where you choose Spotify, Apple Music or Deezer
+const songs = SPOTIFY_IDS.map(id => ({ id, link: "https://song.link/s/" + id }));
+
+// Optional personal notes. The number is the song number (1 = first day).
+const NOTES = {
+  1: "One of Simon's top songs of 2026",
+  // 2: "Another note for day 2.",
+};
+const DEFAULT_NOTE = "A little song for today. Turn it up! 🎶";
+const START = { y: 2026, m: 11, d: 20 };   // 21 December 2026 (month is 0-based)
+
+// ---------- 1b. SCENE SIZE, PARALLAX, ZOOM LIMIT ----------
+const $ = id => document.getElementById(id);
+const rootEl = document.documentElement;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function setScale() {                       // --k scales the whole scene to the screen
+  const vw = innerWidth, vh = innerHeight;
+  let k = Math.min(1.2, Math.max(0.8, vw / 400));
+  k = Math.min(k, Math.max(0.55, vh / 760));      // the scene never swallows a short screen
+  rootEl.style.setProperty("--k", k.toFixed(3));
+}
+setScale(); addEventListener("resize", setScale);
+
+// Parallax: --p goes from 0 (top of the page) to 1 (bottom of the page). It is measured against the real page length,
+// so it works best after the scratch, when the page has become longer. It is limited to 0..1, so the layers can never
+// move further than planned (also not with the iPhone bounce at the top or bottom).
+let pNow = 0, lastP = -1;
+let mxAim = 0, mxNow = 0, lastMx = 0;      // mouse drift (desktop only)
+function updateParallax() {
+  const se = document.scrollingElement || rootEl;
+  const maxScroll = Math.max(0, se.scrollHeight - innerHeight);
+  const range = Math.max(maxScroll, PARALLAX_MIN_RANGE);
+  const y = Math.max(0, Math.min(maxScroll, window.scrollY || 0));
+  const aim = Math.max(0, Math.min(1, y / range));
+  const s = reduce ? 1 : PARALLAX_SMOOTH;
+  pNow += (aim - pNow) * s;
+  if (Math.abs(aim - pNow) < 0.0006) pNow = aim;
+  pNow = Math.max(0, Math.min(1, pNow));
+  if (pNow !== lastP) { lastP = pNow; rootEl.style.setProperty("--p", pNow.toFixed(4)); }
+  mxNow += (mxAim - mxNow) * 0.06;
+  if (Math.abs(mxAim - mxNow) < 0.001) mxNow = mxAim;
+  if (mxNow !== lastMx) { lastMx = mxNow; rootEl.style.setProperty("--mx", mxNow.toFixed(4)); }
+}
+updateParallax();
+
+// Zoom: zooming in is fine, but she can't zoom out further than the normal page (the viewport tag has minimum-scale=1).
+// Safari on iPhone does not always follow that tag, so we also stop a pinch-out when the page is not zoomed in.
+const vvScale = () => (window.visualViewport && window.visualViewport.scale) || 1;
+document.addEventListener("gesturechange", e => { if (e.scale < 1 && vvScale() <= 1.01) e.preventDefault(); }, { passive: false });
+document.addEventListener("gesturestart", e => { if (vvScale() <= 1.01) e.preventDefault && e.scale < 1 && e.preventDefault(); }, { passive: false });
+document.addEventListener("touchmove", e => {   // two fingers on a page that is not zoomed in: no zooming out
+  if (e.touches.length > 1 && e.scale !== undefined && e.scale < 1 && vvScale() <= 1.01) e.preventDefault();
+}, { passive: false });
+
+// ---------- 1c. TIME ENGINE: one clock for the whole page ----------
+// phases: "live" (until 23:30) and "tuck" (23:30 to midnight, today's song is put away in the house)
+// test links:  ?time=23:35  or ?time=23:59:50   (pretend it is that time, the clock keeps running)
+//              ?plus=1                          (with ?time: pretend it is that many days later)
+//              ?view=house / ?view=card         (force the first view)
+//              ?debug                           (small status badge top left)
+const TUCK_MINUTES = 23 * 60 + 30;
+const params = new URLSearchParams(location.search);
+const DEBUG = params.has("debug");
+const simTime = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(params.get("time") || "");
+const clockOffset = (() => {
+  if (!simTime) return 0;
+  const t = new Date();
+  t.setHours(+simTime[1], +simTime[2], +(simTime[3] || 0), 0);
+  t.setDate(t.getDate() + (parseInt(params.get("plus"), 10) || 0));
+  return t - new Date();
+})();
+const getNow = () => new Date(Date.now() + clockOffset);
+const ymd = d => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+const phaseOf = d => (d.getHours() * 60 + d.getMinutes() >= TUCK_MINUTES ? "tuck" : "live");
+const dayAtLoad = ymd(getNow());
+let phase = phaseOf(getNow());
+const viewParam = params.get("view");
+// step 3 uses this: open on the house when forced, or from 23:30 (unless ?view=card)
+const startInHouse = viewParam === "house" || (viewParam !== "card" && phase === "tuck");
+document.body.dataset.phase = phase;
+
+function onPhaseChange(from, to) {          // step 6 puts the tuck-in animation here
+  document.body.dataset.phase = to;
+}
+function onMidnight() {                      // step 7 replaces this reload with the "next gift grows out of the house" animation
+  if (params.has("day")) return;             // ?day= is a fixed test day: no rollover
+  if (simTime) {                             // test mode: reload as "00:00:05 of the next day"
+    const u = new URL(location.href);
+    u.searchParams.set("time", "00:00:05");
+    u.searchParams.set("plus", String((parseInt(params.get("plus"), 10) || 0) + 1));
+    location.replace(u.toString());
+  } else location.reload();
+}
+let midnightFired = false, dbg = null;
+if (DEBUG) {
+  dbg = document.createElement("div");
+  dbg.style.cssText = "position:fixed;top:64px;left:8px;z-index:9;padding:4px 8px;border-radius:8px;background:rgba(0,0,0,.65);color:#9f9;font:12px/1.3 monospace;pointer-events:none";
+  document.body.appendChild(dbg);
+}
+function clockCheck() {                      // called every second by tick(), and when the tab wakes up
+  const n = getNow(), p = phaseOf(n);
+  if (p !== phase) { const from = phase; phase = p; onPhaseChange(from, p); }
+  if (!midnightFired && ymd(n) !== dayAtLoad) { midnightFired = true; onMidnight(); }
+  if (dbg) dbg.textContent = "phase " + phase + " | view " + (document.body.dataset.view || "card") + " | start " + (startInHouse ? "house" : "card") + " | " + n.toTimeString().slice(0, 8);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) clockCheck(); });
+
+// ---------- 2. PICK TODAY'S SONG ----------
+// test links: ?day=0 (first song), ?day=5 ... (works before the start date too)
+const now = getNow();
+let days = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(START.y, START.m, START.d)) / 864e5);
+if (params.has("day")) days = parseInt(params.get("day"), 10) || 0;
+const locked = days < 0;
+const index = ((days % songs.length) + songs.length) % songs.length;
+const song = songs[index];
+const storeKey = "scratchsong-day-" + days;
+
+if (params.has("reset")) {
+  try { Object.keys(localStorage).filter(k => k.startsWith("scratchsong-")).forEach(k => { if (k !== "scratchsong-muted") localStorage.removeItem(k); }); } catch (e) {}
+}
+let alreadyRevealed = false;
+try { alreadyRevealed = REMEMBER && localStorage.getItem(storeKey) === "1"; } catch (e) {}
+
+const fmt = (d, o) => d.toLocaleDateString("en-GB", o);
+const startDate = new Date(START.y, START.m, START.d);
+
+// look up title, artist, cover (+ Apple/Deezer IDs for the preview), cached on the device.
+// Only complete answers (with an artist) are cached. If the first lookup could only give a title and cover
+// (for example because the lookup service was busy), completeArtist() asks again in the background.
+const spotifyUrlOf = id => "https://open.spotify.com/track/" + id;
+async function odesliMeta(id) {   // Odesli: title + artist + cover + other platform IDs
+  try {
+    const r = await fetch("https://api.song.link/v1-alpha.1/links?userCountry=NL&url=" + encodeURIComponent(spotifyUrlOf(id)));
+    if (!r.ok) return null;
+    const j = await r.json(), ents = j.entitiesByUniqueId || {}, e = ents[j.entityUniqueId];
+    if (!e || !e.title) return null;
+    const meta = { title: e.title, artist: e.artistName || "", cover: e.thumbnailUrl || "" };
+    Object.values(ents).forEach(x => {
+      if (x.apiProvider === "itunes" && x.type === "song") meta.itunesId = x.id;
+      if (x.apiProvider === "deezer" && x.type === "song") meta.deezerId = x.id;
+    });
+    return meta;
+  } catch (e) { return null; }
+}
+async function oembedMeta(id) {   // Spotify oEmbed: title + cover, no artist
+  try {
+    const r = await fetch("https://open.spotify.com/oembed?url=" + encodeURIComponent(spotifyUrlOf(id)));
+    if (!r.ok) return null;
+    const j = await r.json();
+    return j.title ? { title: j.title, artist: "", cover: j.thumbnail_url || "" } : null;
+  } catch (e) { return null; }
+}
+function cacheMeta(id, m) {
+  if (!m || !m.title || !m.artist) return;
+  try { localStorage.setItem("scratchsong-meta3-" + id, JSON.stringify(m)); } catch (e) {}
+}
+async function loadMeta(id) {
+  try { const c = JSON.parse(localStorage.getItem("scratchsong-meta3-" + id)); if (c && c.title && c.artist) return c; } catch (e) {}
+  let meta = await odesliMeta(id);
+  if (!meta) meta = await oembedMeta(id);
+  cacheMeta(id, meta);
+  return meta;
+}
+async function completeArtist(id, m) {   // no artist yet: ask Odesli again a few times, then fill it in
+  if (!m || m.artist) return;
+  for (const delay of [2500, 7000, 15000, 30000, 60000]) {
+    await new Promise(r => setTimeout(r, delay));
+    const full = await odesliMeta(id);
+    if (full && full.artist) {
+      m.artist = full.artist;
+      if (!m.itunesId) m.itunesId = full.itunesId;
+      if (!m.deezerId) m.deezerId = full.deezerId;
+      if (!m.cover) m.cover = full.cover;
+      $("artist").textContent = m.artist;
+      cacheMeta(id, m);
+      if (PREVIEW_ON && !pvUrl) findPreview(m).then(gotPreview);   // now with the exact Apple / Deezer IDs
+      return;
+    }
+  }
+}
+
+// ---------- 2b. PREVIEW CLIP (public Apple iTunes + Deezer APIs, no keys) ----------
+function jsonp(url) {   // Deezer has no CORS, so it is loaded as a script tag
+  return new Promise((resolve, reject) => {
+    const cb = "cb" + Math.random().toString(36).slice(2);
+    const s = document.createElement("script");
+    const done = () => { clearTimeout(t); delete window[cb]; s.remove(); };
+    const t = setTimeout(() => { done(); reject(); }, 7000);
+    window[cb] = d => { done(); resolve(d); };
+    s.onerror = () => { done(); reject(); };
+    s.src = url + (url.includes("?") ? "&" : "?") + "output=jsonp&callback=" + cb;
+    document.head.appendChild(s);
+  });
+}
+async function itunes(url) {
+  try { return await (await fetch(url)).json(); } catch (e) { return await jsonp(url); }
+}
+async function findPreview(m) {
+  if (!m) return null;
+  const q = (m.title + " " + (m.artist || "")).trim();
+  const tries = [
+    async () => m.itunesId && (await itunes("https://itunes.apple.com/lookup?id=" + m.itunesId + "&country=NL")).results[0].previewUrl,
+    async () => m.deezerId && (await jsonp("https://api.deezer.com/track/" + m.deezerId)).preview,
+    async () => (await itunes("https://itunes.apple.com/search?entity=song&limit=1&country=NL&term=" + encodeURIComponent(q))).results[0].previewUrl,
+    async () => (await jsonp("https://api.deezer.com/search?limit=1&q=" + encodeURIComponent(m.artist ? 'track:"' + m.title + '" artist:"' + m.artist + '"' : m.title))).data[0].preview
+  ];
+  for (const t of tries) { try { const u = await t(); if (u) return u; } catch (e) {} }
+  return null;
+}
+
+// Two ways to play the clip:
+//  A) Web Audio (preferred): the clip is downloaded and decoded, so the fades work on every device, also iPhone.
+//     This only works when the audio server allows it (CORS). If not, we use B automatically.
+//  B) A normal audio element with a volume fade (works on desktop and Android; iPhone ignores the volume).
+const pv = new Audio();
+pv.preload = "auto"; pv.setAttribute("playsinline", "");
+let pvUrl = null, pvPrimed = false, pvLive = false, pvTimer = null, pvFade = null, pvSrc = null;
+let pvBytes = null, pvBuffer = null, pvDecoding = false;
+let unlockedOnce = false;     // true after the first real tap (finger lifted / click)
+let pendingSound = false;     // the card was revealed before the iPhone allowed sound: play at the next tap
+let pendingPreview = false;   // the iPhone refused the preview: try again at the next tap
+
+function pvSet() { if (pv.getAttribute("src") !== pvUrl) pv.src = pvUrl; }
+// start the clip silently on a real tap, so the browser lets us unmute it later (path B)
+function primePreview() {
+  if (!PREVIEW_ON || pvPrimed || !pvUrl) return;
+  pvPrimed = true; pvSet(); pv.loop = true; pv.muted = true;
+  const p = pv.play();
+  if (p && p.catch) p.catch(() => { pvPrimed = false; });
+}
+async function loadBytes(u) {
+  try {
+    const r = await fetch(u, { mode: "cors" });
+    if (!r.ok) return;
+    pvBytes = await r.arrayBuffer();
+    decodePreview();
+  } catch (e) { /* no CORS: path B is used */ }
+}
+function decodePreview() {
+  if (!pvBytes || pvBuffer || pvDecoding || !actx) return;
+  pvDecoding = true;
+  const ok = b => { pvBuffer = b; pvDecoding = false; };
+  const no = () => { pvDecoding = false; pvBytes = null; };
+  try {
+    const p = actx.decodeAudioData(pvBytes.slice(0), ok, no);   // callbacks for older Safari
+    if (p && p.then) p.then(ok, no);
+  } catch (e) { no(); }
+}
+function stopPreview(pauseElement) {
+  clearTimeout(pvTimer); clearInterval(pvFade);
+  if (pvSrc) { try { pvSrc.stop(); } catch (e) {} pvSrc = null; }
+  pvLive = false;
+  if (pauseElement) pv.pause();
+}
+function playBuffer(delay) {
+  const t0 = actx.currentTime + delay;
+  const len = Math.max(1, Math.min(PREVIEW_SECONDS, pvBuffer.duration - PREVIEW_START));
+  const fi = Math.min(PREVIEW_FADE_IN, len / 2), fo = Math.min(PREVIEW_FADE_OUT, len / 2);
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(1, t0 + fi);
+  g.gain.setValueAtTime(1, t0 + len - fo);
+  g.gain.linearRampToValueAtTime(0, t0 + len);
+  const s = actx.createBufferSource(); s.buffer = pvBuffer;
+  s.connect(g); g.connect(master);          // master = the mute button
+  s.start(t0, PREVIEW_START, len + 0.05);
+  pvSrc = s;
+}
+function playElement(delay) {
+  pvTimer = setTimeout(() => {
+    pvSet(); pv.loop = false; pv.muted = muted; pv.volume = 0;
+    try { pv.currentTime = PREVIEW_START; } catch (e) {}
+    const p = pv.play();
+    if (p && p.catch) p.catch(() => { pendingPreview = true; });   // iPhone said no: retry at the next tap
+    pvLive = true;
+    const t0 = performance.now(), total = PREVIEW_SECONDS * 1000, fi = PREVIEW_FADE_IN * 1000, fo = PREVIEW_FADE_OUT * 1000;
+    pvFade = setInterval(() => {
+      const t = performance.now() - t0;
+      if (t >= total) { clearInterval(pvFade); pv.pause(); pv.volume = 1; pvLive = false; return; }
+      let v = 1;
+      if (t < fi) v = t / fi;
+      if (t > total - fo) v = Math.min(v, (total - t) / fo);
+      pv.volume = Math.max(0, Math.min(1, v));
+    }, 50);
+  }, delay * 1000);
+}
+function playPreview(replay) {
+  if (!PREVIEW_ON) return;
+  stopPreview(false);
+  const delay = replay ? 0.05 : PREVIEW_DELAY;
+  if (pvBuffer && actx && master) { pv.pause(); playBuffer(delay); return; }
+  if (pvUrl) playElement(delay);
+}
+function previewReady() { if (revealed) $("replay").classList.add("show"); }
+$("replay").addEventListener("click", () => { initAudio(); decodePreview(); playPreview(true); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) stopPreview(true); });
+
+// called when a preview clip has been found (also used by completeArtist)
+function gotPreview(u) {
+  if (!u || pvUrl) return;
+  pvUrl = u; previewReady(); loadBytes(u);
+  if (unlockedOnce) { decodePreview(); primePreview(); }   // she already tapped before the preview was found
+}
+
+// ---------- 2c. FILL THE PAGE ----------
+if (locked) {
+  $("eyebrow").textContent = "Coming soon";
+  $("revealBtn").hidden = true; $("progress").hidden = true;
+  $("mysterySub").textContent = "Come back on " + fmt(startDate, { day: "numeric", month: "long" });
+  $("dateLabel").textContent = "The first song opens on " + fmt(startDate, { day: "numeric", month: "long" });
+} else {
+  $("eyebrow").textContent = "Today's song · " + (index + 1) + " of " + songs.length;
+  $("progress").setAttribute("aria-valuemax", songs.length); $("progress").setAttribute("aria-valuenow", index + 1);
+  requestAnimationFrame(() => requestAnimationFrame(() => $("progress").style.setProperty("--pct", ((index + 1) / songs.length * 100) + "%")));
+  $("dateLabel").textContent = fmt(new Date(START.y, START.m, START.d + days), { weekday: "long", day: "numeric", month: "long" });
+  $("play").href = song.link;
+  $("note").textContent = NOTES[index + 1] || DEFAULT_NOTE;
+  $("cover").onerror = () => $("card").classList.add("noimg");
+  $("cover").onload = () => $("frameWrap").style.setProperty("--cover", "url(" + JSON.stringify($("cover").currentSrc || $("cover").src) + ")");
+  $("title").textContent = "…";
+  loadMeta(song.id).then(m => {
+    if (m) {
+      $("title").textContent = m.title;
+      $("cover").alt = "Album cover of " + m.title;
+      $("artist").textContent = m.artist || "";
+      if (m.cover) $("cover").src = m.cover; else $("card").classList.add("noimg");
+    } else {
+      $("title").textContent = "A mystery song 🎶";
+      $("artist").textContent = "";
+      $("card").classList.add("noimg");
+    }
+    if (PREVIEW_ON) findPreview(m).then(gotPreview);
+    completeArtist(song.id, m);
+  });
+}
+
+// ---------- 3. COUNTDOWN ----------
+function tick() {
+  const n = getNow();
+  const target = locked ? startDate : new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
+  let s = Math.max(0, Math.floor((target - n) / 1000));
+  const d = Math.floor(s / 86400); s -= d * 86400;
+  const h = Math.floor(s / 3600); s -= h * 3600;
+  const m = Math.floor(s / 60); s -= m * 60;
+  const pad = n => String(n).padStart(2, "0");
+  const seg = (v, l) => `<span class="seg"><b>${v}</b><small>${l}</small></span>`;
+  $("countdown").innerHTML = `<span>${locked ? "First song in" : "Next song in"}</span><span class="segs">${d ? seg(d, "d") : ""}${seg(pad(h), "h")}${seg(pad(m), "m")}${seg(pad(s), "s")}</span>`;
+  clockCheck();
+}
+tick(); setInterval(tick, 1000);
+
+// ---------- 4. CHRISTMAS LIGHTS ----------
+function buildLights() {
+  const W = innerWidth, n = Math.max(8, Math.round(W / 40)), step = W / n;
+  const colors = ["#ff4d5a", "#ffd24d", "#4dd2ff", "#6dff8a", "#ff8ad8"];
+  let svg = `<svg width="${W}" height="60" viewBox="0 0 ${W} 60" aria-hidden="true"><defs>`;
+  colors.forEach((c, i) => { svg += `<radialGradient id="lg${i}"><stop offset="0" stop-color="${c}" stop-opacity=".8"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`; });
+  svg += `</defs><path d="M0 4`;
+  for (let i = 0; i < n; i++) svg += ` Q ${(i + .5) * step} 24 ${(i + 1) * step} 4`;
+  svg += `" fill="none" stroke="#1b1b1b" stroke-width="2"/>`;
+  for (let i = 0; i < n; i++) {
+    const x = (i + .5) * step, ci = i % colors.length, c = colors[ci];
+    svg += `<g class="bulb" style="animation-delay:${(i % 5) * -.45}s;animation-duration:${1.6 + (i % 3) * .5}s">
+      <circle cx="${x}" cy="23" r="16" fill="url(#lg${ci})"/>
+      <rect x="${x - 2.5}" y="11" width="5" height="6" rx="1" fill="#222"/>
+      <ellipse cx="${x}" cy="23" rx="5.5" ry="7.5" fill="${c}"/></g>`;
+  }
+  $("lights").innerHTML = svg + "</svg>";
+}
+buildLights();
+// rebuild when the width changes (rotate / resize), not when the phone's address bar moves
+let lightsW = innerWidth, lightsT;
+addEventListener("resize", () => { clearTimeout(lightsT); lightsT = setTimeout(() => { if (innerWidth !== lightsW) { lightsW = innerWidth; buildLights(); } }, 150); });
+
+// ---------- 4b. THE CAT (breathing + blinking) ----------
+// Removes the white background of cat.png, crops it, and draws it on a canvas.
+// Eyelids are drawn over the eyes for the blink. Eye positions are measured on the
+// original 1152 x 864 drawing and scale automatically if your file has another size.
+const EYES = [[215, 397], [210, 507]];
+let catPaint = null;
+
+function buildCat(im) {
+  const ww = Math.min(im.naturalWidth, 1152);
+  const hh = Math.round(im.naturalHeight * ww / im.naturalWidth);
+  const ws = ww / 1152;
+  const wk = document.createElement("canvas"); wk.width = ww; wk.height = hh;
+  const wx = wk.getContext("2d", { willReadFrequently: true });
+  wx.drawImage(im, 0, 0, ww, hh);
+
+  let minX = 0, minY = 0, cw = ww, ch = hh, fur = "#585150";
+  try {
+    const id = wx.getImageData(0, 0, ww, hh), d = id.data;
+    const orig = new Uint8ClampedArray(d);
+    const isBg = i => d[i + 3] < 10 || (d[i] > 232 && d[i + 1] > 232 && d[i + 2] > 232);
+    // flood fill from the edges: only the outside white becomes transparent
+    const seen = new Uint8Array(ww * hh), stack = [];
+    for (let x = 0; x < ww; x++) { stack.push(x, (hh - 1) * ww + x); }
+    for (let y = 0; y < hh; y++) { stack.push(y * ww, y * ww + ww - 1); }
+    while (stack.length) {
+      const p = stack.pop();
+      if (seen[p]) continue;
+      const i = p * 4;
+      if (!isBg(i)) continue;
+      seen[p] = 1; d[i + 3] = 0;
+      const x = p % ww, y = (p - x) / ww;
+      if (x > 0) stack.push(p - 1);
+      if (x < ww - 1) stack.push(p + 1);
+      if (y > 0) stack.push(p - ww);
+      if (y < hh - 1) stack.push(p + ww);
+    }
+    // crop box around the cat
+    const col = new Uint32Array(ww), row = new Uint32Array(hh);
+    for (let y = 0; y < hh; y++) for (let x = 0; x < ww; x++) if (d[(y * ww + x) * 4 + 3] > 6) { col[x]++; row[y]++; }
+    let x0 = 0, x1 = ww - 1, y0 = 0, y1 = hh - 1;
+    while (x0 < x1 && col[x0] < 4) x0++; while (x1 > x0 && col[x1] < 4) x1--;
+    while (y0 < y1 && row[y0] < 4) y0++; while (y1 > y0 && row[y1] < 4) y1--;
+    minX = x0; minY = y0; cw = x1 - x0 + 1; ch = y1 - y0 + 1;
+    // fur colour around the eyes, for the closed eyelids
+    let r = 0, g = 0, b = 0, n = 0;
+    EYES.forEach(([ex, ey]) => {
+      for (let rad = 38; rad <= 52; rad += 7) for (let a = 0; a < 6.283; a += 0.26) {
+        const x = Math.round(ex * ws + Math.cos(a) * rad * ws), y = Math.round(ey * ws + Math.sin(a) * rad * ws);
+        if (x < 0 || y < 0 || x >= ww || y >= hh) continue;
+        const i = (y * ww + x) * 4, R = orig[i], G = orig[i + 1], B = orig[i + 2], L = (R + G + B) / 3;
+        if (L > 62 && L < 118 && R - B < 40) { r += R; g += G; b += B; n++; }
+      }
+    });
+    if (n > 10) fur = `rgb(${Math.round(r / n)},${Math.round(g / n)},${Math.round(b / n)})`;
+    wx.putImageData(id, 0, 0);
+  } catch (e) { /* file:// or blocked: show the picture as it is */ }
+
+  const tw = Math.min(cw, 720), f = tw / cw, th = Math.round(ch * f), k = ws * f;
+  const base = document.createElement("canvas"); base.width = tw; base.height = th;
+  base.getContext("2d").drawImage(wk, minX, minY, cw, ch, 0, 0, tw, th);
+  const cv = $("cat"); cv.width = tw; cv.height = th;
+  const cx = cv.getContext("2d");
+
+  catPaint = function (closed) {
+    cx.clearRect(0, 0, tw, th);
+    cx.drawImage(base, 0, 0);
+    if (!closed) return;
+    EYES.forEach(([ex, ey]) => {
+      const x = ex * ws * f - minX * f, y = ey * ws * f - minY * f;
+      cx.fillStyle = fur; cx.beginPath(); cx.ellipse(x, y, 29 * k, 31 * k, 0, 0, 6.283); cx.fill();
+      cx.strokeStyle = "#3a2c2c"; cx.lineWidth = 5 * k; cx.lineCap = "round";
+      cx.beginPath(); cx.arc(x + 2 * k, y - 6 * k, 18 * k, 0.25 * Math.PI, 0.85 * Math.PI); cx.stroke();
+    });
+  };
+  catPaint(false);
+  $("catWrap").classList.add("ready");
+
+  (function blinkLoop() {
+    setTimeout(() => {
+      catPaint(true);
+      setTimeout(() => {
+        catPaint(false);
+        if (Math.random() < 0.25) setTimeout(() => { catPaint(true); setTimeout(() => catPaint(false), 110); }, 170);
+        blinkLoop();
+      }, 130);
+    }, 2200 + Math.random() * 3800);
+  })();
+}
+const catImg = new Image();
+catImg.onload = () => buildCat(catImg);
+catImg.onerror = () => { $("catWrap").style.display = "none"; };
+catImg.src = CAT_IMAGE;
+
+// ---------- 5. SOUND (Web Audio, no files needed) ----------
+let actx = null, master, noiseGain, noiseFilter, noiseBuf;
+const MUTE_ON  = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+const MUTE_OFF = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
+function setMuteIcon() { $("mute").innerHTML = muted ? MUTE_OFF : MUTE_ON; $("mute").setAttribute("aria-label", muted ? "Unmute sound" : "Mute sound"); }
+let muted = false;
+try { muted = localStorage.getItem("scratchsong-muted") === "1"; } catch (e) {}
+setMuteIcon();
+
+// iPhone: treat the page as "playback" audio, so the silent switch does not mute it
+if (IGNORE_SILENT_SWITCH) { try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {} }
+
+function initAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  if (!actx) {
+    actx = new AC();
+    master = actx.createGain();
+    master.gain.value = muted ? 0 : 1;
+    master.connect(actx.destination);
+
+    // looping noise -> filters -> gate, this is the scratch sound
+    noiseBuf = actx.createBuffer(1, actx.sampleRate * 2, actx.sampleRate);
+    const ch = noiseBuf.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+    const src = actx.createBufferSource();
+    src.buffer = noiseBuf; src.loop = true;
+    const hp = actx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1500;
+    noiseFilter = actx.createBiquadFilter(); noiseFilter.type = "bandpass"; noiseFilter.frequency.value = 3500; noiseFilter.Q.value = 0.9;
+    noiseGain = actx.createGain(); noiseGain.gain.value = 0;
+    src.connect(hp); hp.connect(noiseFilter); noiseFilter.connect(noiseGain); noiseGain.connect(master);
+    src.start();
+  }
+  // "suspended" at the start, "interrupted" after a call or notification on iPhone
+  if (actx.state !== "running") { try { const p = actx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+}
+function scratchLevel(v, speed) {
+  if (!actx) return;
+  const t = actx.currentTime;
+  noiseGain.gain.setTargetAtTime(v * 0.45, t, 0.03);
+  if (speed != null) noiseFilter.frequency.setTargetAtTime(2400 + Math.min(speed, 2.5) * 1800, t, 0.05);
+}
+function bell(freq, when, dur, vol) {
+  const t = actx.currentTime + when;
+  [[1, vol], [2.76, vol * .35], [5.4, vol * .12]].forEach(([mult, v]) => {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = "sine"; o.frequency.value = freq * mult;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .05);
+  });
+}
+function sleighBells(when) {
+  const t = actx.currentTime + when;
+  for (let i = 0; i < 7; i++) {
+    const s = actx.createBufferSource(); s.buffer = noiseBuf;
+    const f = actx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 6500 + Math.random() * 2500; f.Q.value = 6;
+    const g = actx.createGain(); const tt = t + i * 0.055;
+    g.gain.setValueAtTime(0.0001, tt);
+    g.gain.exponentialRampToValueAtTime(0.25, tt + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.09);
+    s.connect(f); f.connect(g); g.connect(master); s.start(tt, Math.random()); s.stop(tt + 0.12);
+  }
+}
+function jingle() {
+  if (!actx) return;
+  sleighBells(0);
+  [784, 988, 1175, 1568, 1975].forEach((f, i) => bell(f, 0.05 + i * 0.1, 1.6, 0.16));
+  bell(1568, 0.75, 2.2, 0.12); bell(2093, 0.85, 2.4, 0.1);
+}
+$("mute").addEventListener("click", () => {
+  muted = !muted;
+  try { localStorage.setItem("scratchsong-muted", muted ? "1" : "0"); } catch (e) {}
+  setMuteIcon();
+  initAudio();
+  if (master) master.gain.setTargetAtTime(muted ? 0 : 1, actx.currentTime, 0.02);
+  if (!pvPrimed || pvLive) pv.muted = muted;
+  if (!muted && actx) bell(1318, 0, 1, 0.12);
+});
+
+// ---------- 5b. iPHONE AUDIO UNLOCK ----------
+// iOS only allows sound after a real tap, which means the moment a finger LIFTS (touchend) or a click.
+// A finger touching down or moving does not count. So we unlock on every touchend / click anywhere on the page.
+// If the card gets revealed before that (one long stroke), the sounds wait and play when the finger lifts.
+let silentDone = false;
+function unlockAudio() {
+  initAudio();                                   // create / resume the audio engine
+  if (actx && !silentDone) {                     // play one silent sample, this fully opens the audio on iOS
+    silentDone = true;
+    try { const s = actx.createBufferSource(); s.buffer = actx.createBuffer(1, 1, 22050); s.connect(actx.destination); s.start(0); } catch (e) {}
+  }
+  decodePreview();                               // prepare the preview (Web Audio)
+  primePreview();                                // prepare the preview (audio element, fallback)
+}
+function playRevealSound() { jingle(); playPreview(false); }
+function onTap() {
+  unlockedOnce = true;
+  unlockAudio();
+  if (pendingSound && revealed) { pendingSound = false; pendingPreview = false; playRevealSound(); }
+  else if (pendingPreview) { pendingPreview = false; playPreview(true); }
+}
+["touchend", "click"].forEach(ev => document.addEventListener(ev, onTap, { capture: true, passive: true }));
+
+// ---------- 6. SNOW + CONFETTI (this loop also drives the parallax) ----------
+const fx = $("fx"), fctx = fx.getContext("2d");
+let FW = 0, FH = 0, flakes = [], bits = [];
+function newFlake(rand) {
+  const r = Math.random() * 2.6 + 0.8;
+  return { x: Math.random() * FW, y: rand ? Math.random() * FH : -10, r, vy: 0.35 + r * 0.28,
+           ph: Math.random() * 6.28, sw: 0.3 + Math.random() * 0.8, a: 0.45 + Math.random() * 0.5 };
+}
+function sizeFx() {
+  const d = Math.min(devicePixelRatio || 1, 2), oldW = FW;
+  FW = innerWidth; FH = innerHeight;
+  fx.width = FW * d; fx.height = FH * d;
+  fctx.setTransform(d, 0, 0, d, 0, 0);
+  if (!flakes.length || oldW !== FW) {
+    const n = reduce ? 25 : Math.min(130, Math.max(45, Math.round(FW / 9)));
+    flakes = Array.from({ length: n }, () => newFlake(true));
+  }
+}
+sizeFx(); addEventListener("resize", sizeFx);
+
+const CONF = ["#ff4d5a", "#ffd24d", "#4dd2ff", "#6dff8a", "#ff8ad8", "#ffffff"];
+function burst(x, y, n) {
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (Math.random() - .5) * Math.PI * 1.4, sp = 4 + Math.random() * 10;
+    bits.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 0.24, life: 1,
+      decay: 0.007 + Math.random() * 0.008, size: 4 + Math.random() * 6,
+      c: Math.random() < .25 ? "#ffd86b" : CONF[Math.floor(Math.random() * CONF.length)],
+      shape: Math.random() < .35 ? "c" : "r", rot: Math.random() * 6, vr: (Math.random() - .5) * .4 });
+  }
+}
+function fleck(x, y) {
+  for (let i = 0; i < 2; i++) bits.push({ x, y, vx: (Math.random() - .5) * 3, vy: -Math.random() * 2, g: 0.18,
+    life: 1, decay: 0.03, size: 2 + Math.random() * 3, c: Math.random() < .5 ? "#e4e8f1" : "#b9c0d0", shape: "r", rot: Math.random() * 6, vr: .3 });
+}
+
+let wind = 0;
+function loop() {
+  updateParallax();                      // scene follows the scroll position
+  fctx.clearRect(0, 0, FW, FH);
+  wind = Math.sin(Date.now() / 4000) * 0.35;
+  fctx.fillStyle = "#fff";
+  for (const f of flakes) {
+    f.y += f.vy; f.ph += 0.012 * f.sw; f.x += Math.sin(f.ph) * 0.5 * f.sw + wind;
+    if (f.y > FH + 10) Object.assign(f, newFlake(false));
+    if (f.x > FW + 10) f.x = -10;
+    if (f.x < -10) f.x = FW + 10;
+    fctx.globalAlpha = f.a;
+    fctx.beginPath(); fctx.arc(f.x, f.y, f.r, 0, 6.283); fctx.fill();
+  }
+  for (let i = bits.length - 1; i >= 0; i--) {
+    const b = bits[i];
+    b.vy += b.g; b.vx *= 0.99; b.x += b.vx; b.y += b.vy; b.rot += b.vr; b.life -= b.decay;
+    if (b.life <= 0) { bits.splice(i, 1); continue; }
+    fctx.globalAlpha = Math.min(1, b.life * 1.5);
+    fctx.fillStyle = b.c;
+    if (b.shape === "c") { fctx.beginPath(); fctx.arc(b.x, b.y, b.size / 2, 0, 6.283); fctx.fill(); }
+    else { fctx.save(); fctx.translate(b.x, b.y); fctx.rotate(b.rot); fctx.fillRect(-b.size / 2, -b.size / 4, b.size, b.size / 2); fctx.restore(); }
+  }
+  fctx.globalAlpha = 1; fctx.fillStyle = "#fff";
+  requestAnimationFrame(loop);
+}
+loop();
+
+// ---------- 6b. TITLE BUTTON + "TAP ME" ARROW ----------
+// The title is locked until the first song has ever been revealed. After that it stays open on this device.
+// The arrow shows after a reveal, until the title has been clicked once.
+const KEY_UNLOCK = "scratchsong-houseunlocked", KEY_CLICKED = "scratchsong-titleclicked";
+const flag = {
+  get: k => { try { return localStorage.getItem(k) === "1"; } catch (e) { return false; } },
+  set: k => { try { localStorage.setItem(k, "1"); } catch (e) {} }
+};
+let houseUnlocked = flag.get(KEY_UNLOCK), titleClicked = flag.get(KEY_CLICKED), arrowTimer = 0;
+const titleBtn = $("titleBtn"), tapMe = $("tapMe");
+
+function paintTitle() {
+  titleBtn.classList.toggle("on", houseUnlocked);
+  titleBtn.setAttribute("aria-disabled", houseUnlocked ? "false" : "true");
+  titleBtn.setAttribute("aria-label", houseUnlocked ? "Katarina's Music Advent. Open the advent house" : "Katarina's Music Advent");
+}
+paintTitle();
+
+function showArrow(delayMs) {
+  if (titleClicked || !houseUnlocked) return;
+  clearTimeout(arrowTimer);
+  arrowTimer = setTimeout(() => {
+    if (titleClicked) return;
+    tapMe.classList.remove("gone"); tapMe.hidden = false; void tapMe.offsetWidth; tapMe.classList.add("show");
+  }, delayMs);
+}
+function hideArrow() {
+  clearTimeout(arrowTimer);
+  tapMe.classList.remove("show"); tapMe.classList.add("gone");
+  setTimeout(() => { tapMe.hidden = true; }, 450);
+}
+function onRevealed(fresh) {                 // called from reveal() and from the "already revealed" start
+  const first = !houseUnlocked;
+  houseUnlocked = true; flag.set(KEY_UNLOCK); paintTitle();
+  showArrow(fresh ? 2800 : 1600);
+  if (first && fresh && !reduce) {
+    titleBtn.classList.add("unlocked-pop");
+    setTimeout(() => titleBtn.classList.remove("unlocked-pop"), 1300);
+  }
+}
+titleBtn.addEventListener("click", () => {
+  if (!houseUnlocked) {                      // still locked: a little shake
+    titleBtn.classList.remove("nope"); void titleBtn.offsetWidth; titleBtn.classList.add("nope");
+    return;
+  }
+  if (!titleClicked) { titleClicked = true; flag.set(KEY_CLICKED); }
+  hideArrow();
+  if (typeof enterHouse === "function") enterHouse("title");      // built in step 3
+  else if (DEBUG) console.info("[house] enterHouse() does not exist yet (step 3)");
+});
+
+// ---------- 7. SCRATCH CARD ----------
+const card = $("card"), canvas = $("scratch"), ctx = canvas.getContext("2d");
+const paw = $("paw");
+let revealed = false, drawing = false, last = null, lastT = 0, lastCheck = 0, pressed = false;
+
+function drawFoil() {
+  const W = canvas.width, H = canvas.height, u = W / 360;
+  const g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, "#d4d9e3"); g.addColorStop(.25, "#f6f8fc"); g.addColorStop(.5, "#aab1c1");
+  g.addColorStop(.75, "#eef1f7"); g.addColorStop(1, "#9ba3b5");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  // candy-cane stripes
+  ctx.save(); ctx.globalAlpha = .13; ctx.strokeStyle = "#d8343f"; ctx.lineWidth = 16 * u;
+  for (let x = -H; x < W + H; x += 44 * u) { ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x + H, 0); ctx.stroke(); }
+  ctx.restore();
+
+  // glitter
+  for (let i = 0; i < 1400; i++) {
+    ctx.fillStyle = Math.random() < .5 ? "rgba(255,255,255,.7)" : "rgba(90,100,125,.35)";
+    const s = (Math.random() * 1.8 + .6) * u;
+    ctx.fillRect(Math.random() * W, Math.random() * H, s, s);
+  }
+  // snowflakes
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "rgba(255,255,255,.55)";
+  for (let i = 0; i < 16; i++) { ctx.font = `${(14 + Math.random() * 16) * u}px sans-serif`; ctx.fillText("❄", Math.random() * W, Math.random() * H); }
+
+  // inner border
+  ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 3 * u; ctx.setLineDash([10 * u, 8 * u]);
+  ctx.strokeRect(14 * u, 14 * u, W - 28 * u, H - 28 * u); ctx.setLineDash([]);
+
+  // label
+  ctx.font = `${70 * u}px sans-serif`; ctx.fillStyle = "#000"; ctx.fillText(locked ? "🔒" : "🎁", W / 2, H * .36);
+  ctx.font = `700 ${34 * u}px 'Mountains of Christmas', cursive`;
+  const line1 = locked ? "Opens soon" : "Scratch to open", line2 = locked ? "Opens on " + fmt(startDate, { day: "numeric", month: "long" }) : "Today's song is hiding here";
+  ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fillText(line1, W / 2 + 1.5 * u, H * .56 + 1.5 * u);
+  ctx.fillStyle = "#3f485e"; ctx.fillText(line1, W / 2, H * .56);
+  ctx.font = `700 ${15 * u}px Nunito, sans-serif`; ctx.fillStyle = "#4d566b"; ctx.fillText(line2, W / 2, H * .66);
+}
+function setupCanvas() {
+  const r = card.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2.5);
+  canvas.width = Math.round(r.width * d); canvas.height = Math.round(r.height * d);
+  drawFoil();
+}
+function pt(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * canvas.width / r.width, y: (e.clientY - r.top) * canvas.height / r.height };
+}
+function stroke(a, b) {
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.lineCap = ctx.lineJoin = "round"; ctx.lineWidth = canvas.width * 0.13; ctx.strokeStyle = "#000";
+  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x + .01, b.y + .01); ctx.stroke();
+}
+function hideHint() { $("hint").classList.add("gone"); }
+
+// paw cursor: mouse = paw on the pointer, touch = paw up and to the right of the finger, toes pointing at it
+function pawTo(e) {
+  let x = e.clientX, y = e.clientY, rot = -12;
+  if (e.pointerType !== "mouse") { x += 30; y -= 36; rot = 221; }
+  paw.style.transform = `translate(${x}px,${y}px) rotate(${rot}deg) scale(${pressed ? 0.86 : 1})`;
+}
+function hidePaw() { paw.classList.remove("on"); }
+
+function down(e) {
+  if (revealed) return;
+  initAudio();                          // works at once on desktop and Android; iPhone waits for the first tap (see 5b)
+  decodePreview();
+  primePreview();
+  if (APPROVED_ON_SCRATCH) showApproved();   // she did not scroll: Pongo speaks up when she starts scratching
+  drawing = true; pressed = true;
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  last = pt(e); lastT = performance.now();
+  pawTo(e); paw.classList.add("on");
+  hideHint(); stroke(last, last); scratchLevel(0.4, 0.5);
+  fleck(e.clientX, e.clientY);
+}
+function move(e) {
+  if (revealed) return;
+  if (e.pointerType === "mouse" || drawing) { pawTo(e); paw.classList.add("on"); }
+  if (!drawing) return;
+  e.preventDefault();
+  const p = pt(e), t = performance.now();
+  stroke(last, p);
+  const r = canvas.getBoundingClientRect();
+  const distCss = Math.hypot(p.x - last.x, p.y - last.y) * r.width / canvas.width;
+  const speed = distCss / Math.max(1, t - lastT);          // css px per ms
+  scratchLevel(Math.min(1, 0.25 + speed * 0.9), speed);
+  if (speed > 0.15) fleck(e.clientX, e.clientY);
+  last = p; lastT = t;
+  if (t - lastCheck > 250) { lastCheck = t; checkProgress(); }
+}
+function up(e) {
+  if (!drawing) return;
+  drawing = false; pressed = false; scratchLevel(0);
+  checkProgress();
+  if (!e || e.pointerType !== "mouse" || !canvas.matches(":hover")) hidePaw();
+  else if (e) pawTo(e);
+}
+function checkProgress() {
+  if (revealed) return;
+  const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  let clear = 0, total = 0;
+  for (let i = 3; i < data.length; i += 24) { total++; if (data[i] === 0) clear++; }
+  if (clear / total > 0.5) reveal(false);
+}
+function showDetails() {
+  document.body.classList.add("is-revealed");
+  $("revealZone").inert = false; $("revealBtn").hidden = true;
+  $("hint").classList.add("gone");
+  if (pvUrl) $("replay").classList.add("show");
+}
+function reveal(silent) {
+  if (revealed) return;
+  revealed = true; drawing = false; pressed = false; scratchLevel(0);
+  approvedShown = true;                 // "Pongo approved!" is history, Pongo has something new to say
+  hidePaw();
+  if (REMEMBER) { try { localStorage.setItem(storeKey, "1"); } catch (e) {} }
+  canvas.style.transition = "opacity .6s"; canvas.style.opacity = 0;
+  setTimeout(() => { canvas.style.display = "none"; }, 650);
+  showDetails();
+  onRevealed(!silent);
+  if (!silent) {
+    $("frame").classList.add("pop");
+    const r = card.getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top + r.height / 2, reduce ? 40 : 170);
+    initAudio();
+    if (actx && actx.state === "running") playRevealSound();   // audio is open: jingle + preview with fades
+    else pendingSound = true;                                  // iPhone still waiting for a tap: play when the finger lifts
+    if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
+  }
+  setTimeout(sayAfterReveal, AFTER_DELAY * 1000);
+}
+
+if (alreadyRevealed && !locked) {
+  canvas.style.display = "none"; revealed = true; approvedShown = true; showDetails();
+  onRevealed(false);
+  setTimeout(sayAfterReveal, 1200);
+} else {
+  const begin = () => {
+    setupCanvas();
+    if (!locked) {
+      canvas.style.cursor = "none";     // the paw replaces the mouse arrow
+      canvas.addEventListener("pointerdown", down);
+      canvas.addEventListener("pointermove", move, { passive: false });
+      canvas.addEventListener("pointerup", up);
+      canvas.addEventListener("pointercancel", up);
+      canvas.addEventListener("pointerleave", () => { if (!drawing) hidePaw(); });
+    }
+  };
+  if (locked) $("hint").style.display = "none";
+  const fontsReady = document.fonts ? Promise.race([document.fonts.load("700 20px 'Mountains of Christmas'"), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
+  fontsReady.then(begin);
+}
+
+// ---------- 8. PONGO'S SPEECH BUBBLES ----------
+// say(parts, type): shows the parts one after the other. Between two parts the bubble pops away and comes back.
+// type = true: every part is typed letter by letter, so only a little text is on screen at a time.
+var approvedShown = false;                 // var: this is also read by the functions above, before this line runs
+const bub = $("bubble"), bTyped = $("bTyped"), bRest = $("bRest");
+let bubbleToken = 0;                       // a new bubble cancels the one that is still being typed
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+async function say(parts, type) {
+  if (locked) return;
+  const token = ++bubbleToken;
+  if (bub.classList.contains("show")) {    // an old bubble is still there: it pops away first
+    bub.classList.remove("show");
+    await wait(320); if (token !== bubbleToken) return;
+  }
+  const typing = type && !reduce;
+  for (let i = 0; i < parts.length; i++) {
+    const text = parts[i];
+    if (i > 0) {                            // next part: pop away, change the text, pop back
+      bub.classList.remove("show");
+      await wait(320); if (token !== bubbleToken) return;
+    }
+    // the part still to come stays in the bubble as invisible text, so the bubble does not grow while typing
+    bTyped.textContent = typing ? "" : text;
+    bRest.textContent = typing ? text : "";
+    bub.classList.add("show");
+    if (typing) {
+      await wait(450); if (token !== bubbleToken) return;
+      for (let c = 1; c <= text.length; c++) {
+        bTyped.textContent = text.slice(0, c);
+        bRest.textContent = text.slice(c);
+        await wait(text[c - 1] === "." ? 110 : 42);
+        if (token !== bubbleToken) return;
+      }
+    }
+    if (i < parts.length - 1) {             // time to read, then on to the next part
+      await wait(Math.max(1800, text.length * 60));
+      if (token !== bubbleToken) return;
+    }
+  }
+}
+
+// before the scratch: "Pongo approved!" as soon as she scrolls a little
+function showApproved() {
+  if (approvedShown || revealed || locked) return;
+  approvedShown = true;
+  say([APPROVED_TEXT], false);
+}
+addEventListener("scroll", () => { if ((window.scrollY || 0) > 24) showApproved(); }, { passive: true });
+// desktop has nothing to scroll: Pongo speaks up when the mouse first reaches the card
+$("frame").addEventListener("pointerenter", e => { if (e.pointerType === "mouse") showApproved(); });
+// keyboard / no-scratch route
+$("revealBtn").addEventListener("click", () => reveal(false));
+// the scene drifts a little with the mouse (desktop)
+if (!reduce) addEventListener("pointermove", e => { if (e.pointerType === "mouse") mxAim = (e.clientX / innerWidth - .5) * 2; }, { passive: true });
+
+// after the scratch: one of the sayings. The choice depends on the day, so it is the same after a refresh.
+function dayHash(n) {
+  let x = Math.imul(n + 7919, 2654435761) >>> 0;
+  x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13;
+  return x % 100;
+}
+function pickSaying() {
+  const forced = params.get("say");
+  if (forced !== null && SAYINGS[parseInt(forced, 10)]) return SAYINGS[parseInt(forced, 10)];
+  if (SAYINGS_FIXED[days] != null && SAYINGS[SAYINGS_FIXED[days]]) return SAYINGS[SAYINGS_FIXED[days]];
+  const total = SAYINGS.reduce((s, x) => s + x.weight, 0);
+  const r = dayHash(days) / 100 * total;
+  let sum = 0;
+  for (const s of SAYINGS) { sum += s.weight; if (r < sum) return s; }
+  return SAYINGS[0];
+}
+function sayAfterReveal() { say(pickSaying().parts, true); }
+</script>
+</body>
+</html>
