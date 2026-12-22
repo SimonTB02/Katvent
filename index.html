@@ -287,6 +287,9 @@
   .house-interior { position: absolute; z-index: 1; left: 23.4%; width: 53.2%; top: calc(300 * var(--u));
     height: calc(var(--rows, 34) * var(--rowh));
     background: #6b4326 url("interior-tile.webp") repeat-y 0 0 / 100% var(--rowh); }
+  /* the chimney smoke: a canvas that reaches above the roof (so the smoke is never cut off) and sits BEHIND the villa picture
+     (z-index 2 < 3), so the puffs come out from behind the snow caps of the chimneys */
+  .smoke { position: absolute; z-index: 2; left: 0; width: 100%; top: calc(-110 * var(--u)); height: calc(210 * var(--u)); pointer-events: none; display: block; }
   .house-gifts { position: absolute; z-index: 2; left: 23.4%; width: 53.2%; top: calc(300 * var(--u)); }
   .hrow { position: relative; height: var(--rowh); display: grid; grid-template-columns: repeat(var(--cols, 3), 1fr); padding-inline: 9%; }
   /* the gift stands on the shelf: the shelf top sits at 79% of the row */
@@ -633,11 +636,12 @@
 <section class="house-view" id="houseView" hidden aria-label="The advent house">
   <div class="house" id="house">
     <div class="hframe" aria-hidden="true">
-      <img class="hf-top" src="villa-top.webp" alt="" width="1152" height="411" decoding="async">
+      <img class="hf-top" src="villa-top.webp?v=2" alt="" width="1152" height="411" decoding="async">
       <div class="hf-mid"></div>
       <img class="hf-bottom" src="villa-bottom.webp" alt="" width="1152" height="306" decoding="async">
     </div>
     <div class="house-interior" aria-hidden="true"></div>
+    <canvas class="smoke" id="smoke" aria-hidden="true"></canvas>
     <div class="house-gifts" id="houseGifts"></div>
     <h1 class="house-h1"><button type="button" class="house-sign" id="houseSign" aria-label="Katarina's Music Advent. Back to today's song">Katarina's<br>Music Advent</button></h1>
   </div>
@@ -727,12 +731,21 @@ const PREVIEW_DELAY    = 0.9;   // seconds to wait after the reveal jingle
 const PREVIEW_FADE_IN  = 1.2;   // seconds of fade-in
 const PREVIEW_FADE_OUT = 2.2;   // seconds of fade-out
 
-// In the house: a short preview plays when she opens a song (same length and fades as above)
-const SHEET_PREVIEW_ON = true;
+// In the house: a piece of the song plays when she opens a cover (own length and fades, softer than on the scratch page)
+const SHEET_PREVIEW_ON      = true;
+const SHEET_PREVIEW_SECONDS = 14;    // length of the piece, including both fades (a preview is 30 s long, so max about 28)
+const SHEET_PREVIEW_START   = 0;     // start second in the 30 s preview (try 8 or 12 for a livelier part)
+const SHEET_FADE_IN         = 3.5;   // seconds of fade-in (a soft curve: it starts very quietly)
+const SHEET_FADE_OUT        = 4.5;   // seconds of fade-out at the end of the piece
+const SHEET_CLOSE_FADE      = 1.0;   // when she closes the sheet, the music dies away over this many seconds
 
 // The title "Katarina's Music Advent" beats like a heart after the first scratch, until she has clicked it once.
 // true = it keeps beating every time she is back on the scratch page
 const TITLE_BEAT_ALWAYS = false;
+
+// Smoke from the two chimneys of the villa (drawn in code: it rises, grows, drifts in the wind and fades)
+const SMOKE_ON      = true;
+const SMOKE_DENSITY = 1;     // 0.6 = a thin little plume, 1 = normal, 1.6 = thick
 
 // The cat picture, saved next to index.html
 const CAT_IMAGE = "cat.png";
@@ -1778,7 +1791,7 @@ if (houseMQ.addEventListener) houseMQ.addEventListener("change", refreshHouse); 
 function prefetchHouse() {                                     // load the pictures quietly, so the house opens at once
   if (prefetchHouse.done) return;
   prefetchHouse.done = true;
-  const go = function () { ["villa-top.webp", "villa-mid.webp", "villa-bottom.webp", "interior-tile.webp"].forEach(function (s) { const im = new Image(); im.src = s; }); };
+  const go = function () { ["villa-top.webp?v=2", "villa-mid.webp", "villa-bottom.webp", "interior-tile.webp"].forEach(function (s) { const im = new Image(); im.src = s; }); };
   if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 2000);
 }
 
@@ -1917,6 +1930,7 @@ function showHouseNow(source) {                         // no animation (page op
   scrollToToday(false);
   updateJump();
   addEventListener("scroll", onHouseScroll, { passive: true });
+  smokeKick();
 }
 function endEnter(run, source, g) {
   if (run.done) return; run.done = true;
@@ -1930,6 +1944,7 @@ function endEnter(run, source, g) {
   updateJump();
   if (source === "title") { try { houseSign.focus({ preventScroll: true }); } catch (e) {} }
   houseBusy = false;
+  smokeKick();
   if (source === "tuck") { if (seenToday) toast("Tucked in for the night. A new gift appears at midnight"); else tuckNudge(); }
   if (refreshPending) { refreshPending = false; refreshHouse(); }
 }
@@ -2151,7 +2166,7 @@ function openGiftSheet(i, tile) {
 function closeGiftSheet() {
   if (!sheetEl || sheetClosing) return;
   sheetClosing = true;
-  spStop();                                                    // the music stops (with a very short fade)
+  spStop();                                                    // the music fades out (SHEET_CLOSE_FADE)
   const back = sheetEl, i = sheetIdx;
   const finish = function () {
     if (sheetEl !== back) return;
@@ -2182,18 +2197,35 @@ function closeGiftSheet() {
 // allow that, a normal audio element is used (desktop and Android get the fade, iPhone plays it without). It stops when the sheet closes.
 var spToken = 0, spSrc = null, spGain = null, spEl = null, spFade = 0, sheetMeta = null, spCache = { i: -1, buf: null };
 const spUrl = {};
-function spStop() {
+function spEase(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }          // a soft S-curve: very quiet at the start, no click at the end
+function spCurve(up) {
+  const n = 96, c = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const v = spEase(i / (n - 1)); c[i] = up ? v : 1 - v; }
+  return c;
+}
+function spStop(fade) {                                        // fade = seconds (default SHEET_CLOSE_FADE): the music dies away instead of cutting off
   spToken++;                                                   // cancels everything that is still loading
   clearInterval(spFade);
+  const f = Math.max(0.05, fade == null ? SHEET_CLOSE_FADE : fade);
   if (spSrc) {
+    const s = spSrc, g = spGain; spSrc = null; spGain = null;
     try {
-      const t = actx.currentTime;
-      spGain.gain.cancelScheduledValues(t); spGain.gain.setValueAtTime(spGain.gain.value, t);
-      spGain.gain.linearRampToValueAtTime(0, t + 0.12); spSrc.stop(t + 0.15);
-    } catch (e) { try { spSrc.stop(); } catch (e2) {} }
-    spSrc = null; spGain = null;
+      const t = actx.currentTime, v = g.gain.value;            // where the volume is right now (also halfway a fade-in)
+      const c = spCurve(false); for (let i = 0; i < c.length; i++) c[i] *= v;
+      g.gain.cancelScheduledValues(t);
+      g.gain.setValueAtTime(v, t);
+      g.gain.setValueCurveAtTime(c, t, f);
+      s.stop(t + f + 0.05);
+    } catch (e) { try { s.stop(); } catch (e2) {} }
   }
-  if (spEl) { try { spEl.pause(); } catch (e) {} }
+  if (spEl && !spEl.paused) {                                  // the plain audio element (fallback): fade by hand
+    const el = spEl, v0 = el.volume, t0 = performance.now();
+    spFade = setInterval(function () {
+      const k = (performance.now() - t0) / (f * 1000);
+      if (k >= 1) { clearInterval(spFade); el.pause(); return; }
+      el.volume = Math.max(0, v0 * (1 - spEase(k)));
+    }, 40);
+  }
 }
 async function spLoadBuffer(i, url) {
   if (spCache.i === i && spCache.buf) return spCache.buf;
@@ -2211,16 +2243,17 @@ async function spLoadBuffer(i, url) {
 }
 function spPlayBuffer(buf) {
   const t0 = actx.currentTime + 0.05;
-  const len = Math.max(1, Math.min(PREVIEW_SECONDS, buf.duration - PREVIEW_START));
-  const fi = Math.min(PREVIEW_FADE_IN, len / 2), fo = Math.min(PREVIEW_FADE_OUT, len / 2);
+  const len = Math.max(1, Math.min(SHEET_PREVIEW_SECONDS, buf.duration - SHEET_PREVIEW_START));
+  const fi = Math.min(SHEET_FADE_IN, len * 0.4), fo = Math.min(SHEET_FADE_OUT, len * 0.4);
   const g = actx.createGain();
   g.gain.setValueAtTime(0, t0);
-  g.gain.linearRampToValueAtTime(1, t0 + fi);
-  g.gain.setValueAtTime(1, t0 + len - fo);
-  g.gain.linearRampToValueAtTime(0, t0 + len);
+  g.gain.setValueCurveAtTime(spCurve(true), t0, fi);
+  g.gain.setValueAtTime(1, t0 + fi);
+  g.gain.setValueCurveAtTime(spCurve(false), t0 + len - fo, fo);
+  g.gain.setValueAtTime(0, t0 + len);
   const s = actx.createBufferSource(); s.buffer = buf;
   s.connect(g); g.connect(master);                             // master = the mute button
-  s.start(t0, PREVIEW_START, len + 0.05);
+  s.start(t0, SHEET_PREVIEW_START, len + 0.05);
   spSrc = s; spGain = g;
   s.onended = function () { if (spSrc === s) { spSrc = null; spGain = null; } };
 }
@@ -2229,21 +2262,22 @@ function spPlayElement(url) {
   a.setAttribute("playsinline", ""); a.loop = false;
   clearInterval(spFade);
   a.src = url; a.muted = muted; a.volume = 0;
-  try { a.currentTime = PREVIEW_START; } catch (e) {}
+  try { a.currentTime = SHEET_PREVIEW_START; } catch (e) {}
   const p = a.play(); if (p && p.catch) p.catch(function () {});
-  const t0 = performance.now(), total = PREVIEW_SECONDS * 1000, fi = PREVIEW_FADE_IN * 1000, fo = PREVIEW_FADE_OUT * 1000;
+  const t0 = performance.now(), total = SHEET_PREVIEW_SECONDS * 1000;
+  const fi = Math.min(SHEET_FADE_IN, SHEET_PREVIEW_SECONDS * 0.4) * 1000, fo = Math.min(SHEET_FADE_OUT, SHEET_PREVIEW_SECONDS * 0.4) * 1000;
   spFade = setInterval(function () {
     const t = performance.now() - t0;
     if (t >= total) { clearInterval(spFade); a.pause(); return; }
     let v = 1;
-    if (t < fi) v = t / fi;
-    if (t > total - fo) v = Math.min(v, (total - t) / fo);
+    if (t < fi) v = spEase(t / fi);
+    if (t > total - fo) v = Math.min(v, spEase((total - t) / fo));
     a.volume = Math.max(0, Math.min(1, v));
   }, 50);
 }
 async function spPlay(i, m) {
   if (!SHEET_PREVIEW_ON || !PREVIEW_ON || !m) return;
-  spStop();
+  spStop(0.15);                                                // (replay / another song: the old piece makes way quickly)
   const tok = spToken;
   stopPreview(true);
   let url = spUrl[i];
@@ -2258,7 +2292,95 @@ async function spPlay(i, m) {
   if (tok !== spToken || sheetIdx !== i || !sheetEl) return;
   if (buf && actx && master) spPlayBuffer(buf); else spPlayElement(url);
 }
-document.addEventListener("visibilitychange", function () { if (document.hidden) spStop(); });
+document.addEventListener("visibilitychange", function () { if (document.hidden) spStop(0.1); });
+
+// ---------- 9e. THE CHIMNEY SMOKE ----------
+// Soft puffs rise from the two chimneys, grow, fade and drift to the right with a slow wind. Everything is measured in villa pixels
+// (the 1152 px wide picture), so the smoke always sits on the chimneys, on every screen size. It only runs while the house is open,
+// the tab is visible and the roof is on screen (so it costs nothing while she is looking at the shelves further down).
+// Reduced motion: a still picture of a few puffs. Settings: SMOKE_ON and SMOKE_DENSITY at the top.
+const smokeCv = $("smoke"), smokeCtx = smokeCv ? smokeCv.getContext("2d") : null;
+const SMOKE_CHIMNEYS = [{ x: 277, t: 0 }, { x: 873, t: 0.35 }];   // centre of the chimney caps (villa pixels)
+const SMOKE_Y0 = 86, SMOKE_TOP = 110;                            // where a puff starts (just inside the cap) and how far the canvas reaches above the roof
+let smokeParts = [], smokeRunning = false, smokeVisible = false, smokeLast = 0, smokeClock = 0, smokeBuf = 0, smokeStopT = 0, smokeSprites = null;
+
+function smokeMakeSprites() {                                    // a few little painted-looking puffs: soft blobs plus a fine speckle
+  const out = [];
+  for (let v = 0; v < 3; v++) {
+    const S = 96, c = document.createElement("canvas"); c.width = c.height = S;
+    const x = c.getContext("2d");
+    let seed = 7919 * (v + 3);
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let i = 0; i < 7; i++) {
+      const a = rnd() * 6.283, d = rnd() * S * 0.2, bx = S / 2 + Math.cos(a) * d, by = S / 2 + Math.sin(a) * d, r = S * (0.2 + rnd() * 0.14);
+      const g = x.createRadialGradient(bx, by, 0, bx, by, r);
+      g.addColorStop(0, "rgba(222,229,246,.62)"); g.addColorStop(.6, "rgba(206,214,236,.3)"); g.addColorStop(1, "rgba(200,209,232,0)");
+      x.fillStyle = g; x.beginPath(); x.arc(bx, by, r, 0, 6.283); x.fill();
+    }
+    x.globalCompositeOperation = "destination-out";               // the painted, stippled look
+    for (let i = 0; i < 150; i++) { x.globalAlpha = 0.15 + rnd() * 0.3; x.beginPath(); x.arc(rnd() * S, rnd() * S, 0.5 + rnd() * 1.1, 0, 6.283); x.fill(); }
+    out.push(c);
+  }
+  return out;
+}
+function smokeSpawn(c) {
+  smokeParts.push({ x: c.x + (Math.random() - .5) * 6, y: SMOKE_Y0, age: 0, life: 7 + Math.random() * 2.5, vy: 14 + Math.random() * 6,
+    r0: 9 + Math.random() * 4, r1: 38 + Math.random() * 14, ph: Math.random() * 6.283, sw: 3 + Math.random() * 4, wob: .5 + Math.random() * .5,
+    rot: Math.random() * 6.283, vr: (Math.random() - .5) * .35, sp: (Math.random() * 3) | 0, a: .72 + Math.random() * .2 });
+}
+function smokeStep(dt) {
+  smokeClock += dt;
+  const wind = 9 + 5 * Math.sin(smokeClock * 0.35);
+  SMOKE_CHIMNEYS.forEach(function (c) { c.t -= dt; if (c.t <= 0) { smokeSpawn(c); c.t = (0.5 + Math.random() * 0.35) / Math.max(.2, SMOKE_DENSITY); } });
+  for (let i = smokeParts.length - 1; i >= 0; i--) {
+    const p = smokeParts[i]; p.age += dt;
+    if (p.age >= p.life) { smokeParts.splice(i, 1); continue; }
+    const k = p.age / p.life;
+    p.y -= p.vy * (1 - .35 * k) * dt;
+    p.x += (wind * (0.4 + k) + Math.cos(smokeClock * p.wob + p.ph) * p.sw) * dt;
+    p.rot += p.vr * dt;
+  }
+}
+function smokeDraw() {
+  const w = smokeCv.clientWidth, h = smokeCv.clientHeight;
+  if (!w || !h) return;
+  const d = Math.min(devicePixelRatio || 1, 2), bw = Math.round(w * d);
+  if (smokeBuf !== bw) { smokeCv.width = bw; smokeCv.height = Math.round(h * d); smokeBuf = bw; }
+  const x = smokeCtx; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, smokeCv.width, smokeCv.height);
+  if (!smokeSprites) smokeSprites = smokeMakeSprites();
+  const s = smokeCv.width / 1152;                                 // buffer pixels per villa pixel
+  for (let i = 0; i < smokeParts.length; i++) {
+    const p = smokeParts[i], k = p.age / p.life;
+    const alpha = p.a * Math.min(1, k / .14) * Math.pow(1 - k, 1.2);
+    if (alpha < .01) continue;
+    const r = (p.r0 + (p.r1 - p.r0) * Math.sqrt(k)) * s;
+    x.save(); x.globalAlpha = alpha; x.translate(p.x * s, (p.y + SMOKE_TOP) * s); x.rotate(p.rot);
+    x.drawImage(smokeSprites[p.sp], -r, -r, r * 2, r * 2); x.restore();
+  }
+}
+function smokeWarm() { for (let i = 0; i < 75; i++) smokeStep(0.1); }   // start with smoke already in the air, not an empty sky
+function smokeActive() { return SMOKE_ON && !!smokeCtx && houseOpen && !document.hidden && smokeVisible && smokeCv.clientWidth > 0; }
+function smokeFrame(now) {
+  if (!smokeActive()) { smokeRunning = false; smokeStopT = performance.now(); return; }
+  const dt = Math.min(0.05, (now - smokeLast) / 1000 || 0.016); smokeLast = now;
+  smokeStep(dt); smokeDraw();
+  requestAnimationFrame(smokeFrame);
+}
+function smokeKick() {
+  if (smokeRunning || !smokeActive()) return;
+  smokeRunning = true;
+  if (!smokeParts.length || (smokeStopT && performance.now() - smokeStopT > 3000)) { smokeParts = []; smokeWarm(); }
+  smokeLast = performance.now();
+  if (reduce) { smokeDraw(); smokeRunning = false; return; }      // reduced motion: one still picture
+  requestAnimationFrame(smokeFrame);
+}
+if (smokeCv) {
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (es) { smokeVisible = es[es.length - 1].isIntersecting; if (smokeVisible) smokeKick(); }).observe(smokeCv);
+  } else smokeVisible = true;
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) smokeKick(); });
+  addEventListener("resize", function () { if (reduce) { smokeRunning = false; smokeKick(); } });
+}
 
 // ---------- 9d. STEP 6: from 23:30 today's gift is tucked into the house ----------
 // 23:30 while she is on the card page: the page moves into the house by itself, with the same flying animation as the title button.
