@@ -266,6 +266,107 @@
   }
   @media (max-height: 560px) and (orientation: landscape) { .frame-wrap { width: clamp(180px, calc(100dvh - var(--ground) - 120px), 330px); } }
 
+  /* ---------- THE HOUSE (step 3) ---------- */
+  /* in the house view the scratch page stays in the document (so the card keeps its size) but is invisible */
+  body.view-house main { position: absolute; top: 0; left: 0; right: 0; min-height: 0; max-height: 0; padding-bottom: 0;
+    overflow: hidden; visibility: hidden; pointer-events: none; }
+  .sprite { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+
+  /* --hw = width of the whole villa. Phones: wider than the screen (centred), so the gifts stay big enough. */
+  .house-view { --hw: min(150vw, 760px); position: relative; z-index: 2; overflow-x: clip;
+    padding: calc(env(safe-area-inset-top) + 56px) 0 calc(env(safe-area-inset-bottom) + var(--ground) + var(--s5)); }
+  @media (min-width: 700px) { .house-view { --hw: min(94vw, 1020px); } }
+  /* --u = one pixel of the original villa picture (1152 px wide). All measurements below are in villa pixels. */
+  .house { --u: calc(var(--hw) / 1152);
+    --rowh: calc((147 * var(--mids, 67) + 177) / var(--rows, 34) * var(--u));
+    position: relative; width: var(--hw); margin-left: calc(50% - var(--hw) / 2); }
+
+  /* the villa: roof on top, one floor repeated, porch at the bottom. Clicks go straight through it. */
+  .hframe { position: relative; z-index: 3; pointer-events: none; }
+  .hf-top, .hf-bottom { display: block; width: 100%; height: auto; }
+  .hf-top { aspect-ratio: 1152 / 411; }
+  .hf-bottom { aspect-ratio: 1152 / 306; }
+  .hf-mid { height: calc(var(--mids, 67) * 147 * var(--u));
+    background: url("villa-mid.webp") repeat-y 0 0 / 100% calc(147 * var(--u)); }
+
+  /* the room behind the opening: one shelf picture per row, repeated downwards */
+  .house-interior { position: absolute; z-index: 1; left: 23.4%; width: 53.2%; top: calc(300 * var(--u));
+    height: calc(var(--rows, 34) * var(--rowh));
+    background: #6b4326 url("interior-tile.webp") repeat-y 0 0 / 100% var(--rowh); }
+  .house-gifts { position: absolute; z-index: 2; left: 23.4%; width: 53.2%; top: calc(300 * var(--u)); }
+  .hrow { position: relative; height: var(--rowh); display: grid; grid-template-columns: repeat(var(--cols, 3), 1fr); padding-inline: 14%; }
+  /* the gift stands on the shelf: the shelf top sits at 79% of the row */
+  .slot { display: flex; align-items: flex-end; justify-content: center; padding-bottom: calc(var(--rowh) * .21); }
+
+  .mplaque { position: absolute; left: 5%; top: 11%; z-index: 2; pointer-events: none; transform: rotate(-2deg);
+    padding: calc(4 * var(--u)) calc(14 * var(--u)); border-radius: calc(7 * var(--u)); border: 1px solid #7a520f;
+    background: linear-gradient(180deg, #f0cf75, #c99a3d); color: #3a2208;
+    font-family: var(--serif); font-weight: 700; font-size: max(11px, calc(30 * var(--u))); line-height: 1;
+    box-shadow: 0 2px 5px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.5); }
+
+  /* the sign on the roof = the title button */
+  .house-h1 { position: absolute; z-index: 4; margin: 0; left: 42.5%; width: 14.9%; top: calc(200 * var(--u)); height: calc(90 * var(--u));
+    font-size: inherit; filter: none; background: none; -webkit-text-fill-color: initial; }
+  .house-sign { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; margin: 0; padding: 0; border: 0;
+    border-radius: calc(16 * var(--u)); background: transparent; cursor: pointer; text-align: center;
+    font-family: var(--serif); font-weight: 700; font-size: max(10px, calc(22 * var(--u))); line-height: 1.02;
+    color: var(--gold); text-shadow: 0 1px 0 #3a2208, 0 2px 4px rgba(0,0,0,.6);
+    -webkit-tap-highlight-color: transparent; transition: text-shadow .25s, transform .25s; }
+  @media (hover:hover) { .house-sign:hover { text-shadow: 0 1px 0 #3a2208, 0 0 14px rgba(246,215,139,.95); transform: scale(1.04); } }
+  .house-sign:active { transform: scale(.97); }
+  .house-sign:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+  /* a mini gift = a small copy of the big present: red star paper, gold ribbon, the same bow */
+  .gift { position: relative; width: 78%; aspect-ratio: 1; padding: 0; border: 0; background: none; font: inherit; color: inherit;
+    cursor: pointer; transform-origin: 50% 100%; -webkit-tap-highlight-color: transparent; transition: transform .2s, filter .3s; }
+  @media (hover:hover) { .gift:hover { transform: translateY(-3px); } }
+  .gift:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; border-radius: 12%; }
+  .gbox { position: absolute; inset: 0; border-radius: 12%; overflow: hidden;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M7 3l1.2 3.8L12 8l-3.8 1.2L7 13l-1.2-3.8L2 8l3.8-1.2z' fill='%23f6d78b' fill-opacity='.55'/%3E%3Ccircle cx='21' cy='21' r='1.6' fill='%23f6d78b' fill-opacity='.45'/%3E%3C/svg%3E") 0 0 / calc(22 * var(--u)) calc(22 * var(--u)),
+      linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,0) 38%, rgba(0,0,0,.2)),
+      linear-gradient(160deg, #d8343f, #a21c2b);
+    box-shadow: 0 calc(6 * var(--u)) calc(12 * var(--u)) rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.18); }
+  .grib { position: absolute; display: block; box-shadow: 0 0 3px rgba(0,0,0,.35); }
+  .grib.v { top: 0; bottom: 0; left: 50%; width: 15%; transform: translateX(-50%);
+    background: linear-gradient(90deg, #98691a, #e9c566 20%, #fff1bd 50%, #e9c566 80%, #98691a); }
+  .grib.h { left: 0; right: 0; top: 50%; height: 15%; transform: translateY(-50%);
+    background: linear-gradient(180deg, #98691a, #e9c566 20%, #fff1bd 50%, #e9c566 80%, #98691a); }
+  .gbow { position: absolute; left: 50%; top: 4%; width: 68%; height: auto; transform: translate(-50%, -62%); pointer-events: none;
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
+  .gtag { position: absolute; left: 50%; bottom: -9%; transform: translateX(-50%) rotate(-3deg); white-space: nowrap; pointer-events: none;
+    padding: 1px 6px; border-radius: 4px; background: linear-gradient(180deg, #f6d98a, #c99a3d); color: #4a2d08;
+    font-family: var(--sans); font-weight: 800; font-size: max(8px, calc(15 * var(--u))); line-height: 1.3;
+    box-shadow: 0 1px 3px rgba(0,0,0,.5); }
+  .gmed { position: absolute; left: 50%; top: 50%; width: 40%; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none;
+    display: grid; place-items: center; border-radius: 50%; border: 1px solid #8a5f14; color: #6b4510;
+    background: radial-gradient(circle at 35% 30%, #fff2c0, #e0b04a 55%, #a87a24);
+    font-family: var(--sans); font-weight: 800; font-size: max(9px, calc(30 * var(--u))); line-height: 1;
+    box-shadow: 0 1px 3px rgba(0,0,0,.55); }
+  .st-future { filter: saturate(.72) brightness(.8); }
+  .st-today { animation: giftBounce 2.4s ease-in-out infinite; }
+  .st-today .gbox { box-shadow: 0 0 0 2px rgba(246,215,139,.9), 0 0 calc(36 * var(--u)) rgba(246,215,139,.8), 0 calc(6 * var(--u)) calc(12 * var(--u)) rgba(0,0,0,.5); }
+  @keyframes giftBounce { 0%, 100% { transform: translateY(0) } 45% { transform: translateY(calc(-10 * var(--u))) } }
+  .gift.wiggle { animation: giftWiggle .55s ease; }
+  @keyframes giftWiggle { 0%, 100% { transform: rotate(0) } 20% { transform: rotate(-6deg) } 40% { transform: rotate(5deg) } 60% { transform: rotate(-4deg) } 80% { transform: rotate(2deg) } }
+
+  .jump-pill { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 64px); transform: translateX(-50%); z-index: 6;
+    display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 999px; cursor: pointer;
+    border: 2px solid var(--gold); background: linear-gradient(180deg, #ef4b57, var(--red)); color: #fff;
+    font: 800 14px var(--sans); letter-spacing: .02em; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+  .jump-pill:active { transform: translateX(-50%) scale(.96); }
+  .jump-pill:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+  .house-toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + var(--ground) + 12px); z-index: 6;
+    max-width: calc(100vw - 32px); padding: 10px 18px; border-radius: 999px; text-align: center;
+    background: rgba(11,27,58,.92); border: 1px solid var(--gold); color: #fff; font: 800 14px var(--sans);
+    box-shadow: 0 6px 18px rgba(0,0,0,.45); opacity: 0; pointer-events: none;
+    transform: translate(-50%, 8px); transition: opacity .25s, transform .25s; }
+  .house-toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (prefers-reduced-motion: reduce) {
+    .st-today, .gift.wiggle { animation: none; }
+    .gift, .house-sign, .house-toast { transition: none; }
+  }
+
 /* ---------- THE SCENE: pinned to the bottom of the screen, with parallax on scroll ---------- */
   .scene { position: fixed; left: 0; right: 0; bottom: 0; height: var(--ground); z-index: 3;
     pointer-events: none; overflow: hidden; }
@@ -443,6 +544,47 @@
     <div class="countdown" id="countdown" role="timer"></div>
   </div>
 </main>
+
+<!-- shared drawing for the mini gifts: the same bow as the big present (sized to zero, not display:none, so the gradients keep working) -->
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="mbL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".45" stop-color="#eec65a"/><stop offset="1" stop-color="#b8862e"/></linearGradient>
+    <linearGradient id="mbD" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f6218"/><stop offset="1" stop-color="#d4a13c"/></linearGradient>
+    <linearGradient id="mbT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d98a"/><stop offset="1" stop-color="#b98a2c"/></linearGradient>
+    <radialGradient id="mbK" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#fff2c0"/><stop offset=".55" stop-color="#e0b04a"/><stop offset="1" stop-color="#a87a24"/></radialGradient>
+    <g id="mbLoop">
+      <path d="M77 61C66 40 44 10 22 12C4 14 2 44 20 55C34 63 58 66 77 63Z" fill="url(#mbL)" stroke="#9c6f1c" stroke-width=".8" stroke-linejoin="round"/>
+      <path d="M72 60C62 44 44 25 27 26C15 27 14 44 26 51C38 58 56 61 72 61Z" fill="url(#mbD)"/>
+      <path d="M23 15C38 14 56 30 69 49" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <g id="mbTail">
+      <path d="M73 62L89 65L74 91L65 82L53 89Z" fill="url(#mbT)" stroke="#9c6f1c" stroke-width=".8" stroke-linejoin="round"/>
+    </g>
+    <symbol id="miniBow" viewBox="0 0 160 100">
+      <use href="#mbTail"/>
+      <use href="#mbTail" transform="translate(160 0) scale(-1 1)"/>
+      <use href="#mbLoop"/>
+      <use href="#mbLoop" transform="translate(160 0) scale(-1 1)"/>
+      <ellipse cx="80" cy="62" rx="12" ry="11" fill="url(#mbK)" stroke="#8a5f14" stroke-width=".8"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- THE HOUSE: all 100 gifts on shelves. The title sign on the roof is the way back to the scratch card. -->
+<section class="house-view" id="houseView" hidden aria-label="The advent house">
+  <div class="house" id="house">
+    <div class="hframe" aria-hidden="true">
+      <img class="hf-top" src="villa-top.webp" alt="" width="1152" height="411" decoding="async">
+      <div class="hf-mid"></div>
+      <img class="hf-bottom" src="villa-bottom.webp" alt="" width="1152" height="306" decoding="async">
+    </div>
+    <div class="house-interior" aria-hidden="true"></div>
+    <div class="house-gifts" id="houseGifts"></div>
+    <h1 class="house-h1"><button type="button" class="house-sign" id="houseSign" aria-label="Katarina's Music Advent. Back to today's song">Katarina's<br>Music Advent</button></h1>
+  </div>
+</section>
+<button id="jumpToday" class="jump-pill" type="button" hidden></button>
+<div id="houseToast" class="house-toast" role="status" aria-live="polite"></div>
 
 <!-- the snowy Zagreb scene (back to front) -->
 <div class="scene" id="scene" aria-hidden="true">
@@ -663,6 +805,7 @@ document.body.dataset.phase = phase;
 
 function onPhaseChange(from, to) {          // step 6 puts the tuck-in animation here
   document.body.dataset.phase = to;
+  refreshHouse();
 }
 function onMidnight() {                      // step 7 replaces this reload with the "next gift grows out of the house" animation
   if (params.has("day")) return;             // ?day= is a fixed test day: no rollover
@@ -1248,6 +1391,7 @@ function hideArrow() {
 function onRevealed(fresh) {                 // called from reveal() and from the "already revealed" start
   const first = !houseUnlocked;
   houseUnlocked = true; flag.set(KEY_UNLOCK); paintTitle();
+  prefetchHouse();
   showArrow(fresh ? 2800 : 1600);
   if (first && fresh && !reduce) {
     titleBtn.classList.add("unlocked-pop");
@@ -1463,7 +1607,7 @@ async function say(parts, type) {
 
 // before the scratch: "Pongo approved!" as soon as she scrolls a little
 function showApproved() {
-  if (approvedShown || revealed || locked) return;
+  if (approvedShown || revealed || locked || document.body.dataset.view === "house") return;
   approvedShown = true;
   say([APPROVED_TEXT], false);
 }
@@ -1492,6 +1636,138 @@ function pickSaying() {
   return SAYINGS[0];
 }
 function sayAfterReveal() { say(pickSaying().parts, true); }
+
+// ---------- 9. THE HOUSE (step 3: the view itself, the fly-in animation comes in step 4) ----------
+// Pictures, saved next to index.html: villa-top.webp, villa-mid.webp, villa-bottom.webp, interior-tile.webp
+// Gift states:  future = waiting (dim, wiggles + tells the date)   today = golden, bounces, taps back to the card
+//               past = collected (gold music medallion; opens a small sheet in step 5)
+const houseView = $("houseView"), houseEl = $("house"), houseGifts = $("houseGifts");
+const houseSign = $("houseSign"), jumpBtn = $("jumpToday"), toastEl = $("houseToast");
+const houseMQ = matchMedia("(min-width: 700px)");      // 4 gifts per row from this width, otherwise 3
+let houseOpen = false, houseCols = houseMQ.matches ? 4 : 3, toastTimer = 0, jumpRaf = 0;
+
+const giftDate = i => new Date(START.y, START.m, START.d + i);
+const shortMonth = d => d.toLocaleDateString("en-GB", { month: "short" }).replace(".", "");
+const longDay = d => fmt(d, { day: "numeric", month: "long" });
+
+function giftState(i) {
+  if (i < days) return "past";
+  if (i === days) return phase === "tuck" ? "past" : "today";   // from 23:30 today's song counts as collected
+  return "future";
+}
+function giftHTML(i) {
+  const d = giftDate(i), st = giftState(i), n = i + 1;
+  const label = st === "future" ? "Song " + n + ", opens on " + longDay(d)
+    : st === "today" ? "Song " + n + ", today. Back to the scratch card"
+    : "Song " + n + ", " + longDay(d) + ", collected";
+  return '<button type="button" class="gift st-' + st + '" data-i="' + i + '" aria-label="' + label + '">'
+    + '<span class="gbox"><i class="grib v"></i><i class="grib h"></i></span>'
+    + '<svg class="gbow" viewBox="0 0 160 100" aria-hidden="true"><use href="#miniBow"/></svg>'
+    + (st === "past" ? '<span class="gmed" aria-hidden="true">\u266a</span>' : "")
+    + '<span class="gtag" aria-hidden="true">' + d.getDate() + " " + shortMonth(d) + "</span></button>";
+}
+function buildHouse() {
+  const total = songs.length, cols = houseMQ.matches ? 4 : 3, rows = Math.ceil(total / cols);
+  houseCols = cols;
+  houseEl.style.setProperty("--cols", String(cols));
+  houseEl.style.setProperty("--rows", String(rows));
+  houseEl.style.setProperty("--mids", String(2 * rows - 1));   // number of repeated floors in the villa
+  let out = "";
+  for (let r = 0; r < rows; r++) {
+    let plaque = "";                                           // month plaque: first row + the row with the 1st of a month
+    for (let c = 0; c < cols; c++) {
+      const i = r * cols + c;
+      if (i >= total) break;
+      const d = giftDate(i);
+      if (i === 0 || d.getDate() === 1) { plaque = '<span class="mplaque" aria-hidden="true">' + shortMonth(d) + "</span>"; break; }
+    }
+    out += '<div class="hrow" data-r="' + r + '">' + plaque;
+    for (let c = 0; c < cols; c++) {
+      const i = r * cols + c;
+      if (i >= total) break;
+      out += '<div class="slot">' + giftHTML(i) + "</div>";
+    }
+    out += "</div>";
+  }
+  houseGifts.innerHTML = out;
+}
+function refreshHouse() { if (houseOpen) { buildHouse(); updateJump(); } }   // phase change or screen size change
+if (houseMQ.addEventListener) houseMQ.addEventListener("change", refreshHouse); else if (houseMQ.addListener) houseMQ.addListener(refreshHouse);
+
+function prefetchHouse() {                                     // load the pictures quietly, so the house opens at once
+  if (prefetchHouse.done) return;
+  prefetchHouse.done = true;
+  const go = function () { ["villa-top.webp", "villa-mid.webp", "villa-bottom.webp", "interior-tile.webp"].forEach(function (s) { const im = new Image(); im.src = s; }); };
+  if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 2000);
+}
+
+function toast(msg) {
+  toastEl.textContent = msg; toastEl.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2300);
+}
+function wiggle(el) { el.classList.remove("wiggle"); void el.offsetWidth; el.classList.add("wiggle"); }
+
+function todayRow() { return days >= 0 && days < songs.length ? Math.floor(days / houseCols) : -1; }
+function scrollToToday(smooth) {
+  const r = todayRow(), row = r >= 0 ? houseGifts.children[r] : null;
+  let top = 0;
+  if (row) { const b = row.getBoundingClientRect(); top = b.top + (window.scrollY || 0) + b.height / 2 - innerHeight * 0.4; }
+  window.scrollTo({ top: Math.max(0, top), behavior: smooth && !reduce ? "smooth" : "auto" });
+}
+function updateJump() {                                        // "up / down to today" pill, only when today's shelf is off screen
+  jumpRaf = 0;
+  const r = houseOpen ? todayRow() : -1, row = r >= 0 ? houseGifts.children[r] : null;
+  if (!row) { jumpBtn.hidden = true; return; }
+  const b = row.getBoundingClientRect(), mid = b.top + b.height / 2;
+  const groundPx = 215 * (parseFloat(rootEl.style.getPropertyValue("--k")) || 1);
+  const dir = mid < 70 ? "up" : mid > innerHeight - groundPx ? "down" : "";
+  if (!dir) { jumpBtn.hidden = true; return; }
+  jumpBtn.textContent = (dir === "up" ? "\u2191 " : "\u2193 ") + "Today";
+  jumpBtn.setAttribute("aria-label", "Jump to today's shelf");
+  jumpBtn.hidden = false;
+}
+function onHouseScroll() { if (!jumpRaf) jumpRaf = requestAnimationFrame(updateJump); }
+
+function enterHouse(source) {                                  // step 4 puts the shrink-and-zoom animation around this
+  if (houseOpen) return;
+  houseOpen = true;
+  buildHouse();
+  houseView.hidden = false;
+  document.body.classList.add("view-house"); document.body.dataset.view = "house";
+  scrollToToday(false);
+  updateJump();
+  addEventListener("scroll", onHouseScroll, { passive: true });
+  if (source === "title") { try { houseSign.focus({ preventScroll: true }); } catch (e) {} }
+}
+function leaveHouse(source) {                                  // step 4 puts the reverse animation around this
+  if (!houseOpen) return;
+  houseOpen = false;
+  removeEventListener("scroll", onHouseScroll);
+  document.body.classList.remove("view-house"); document.body.dataset.view = "card";
+  houseView.hidden = true; jumpBtn.hidden = true;
+  toastEl.classList.remove("show");
+  window.scrollTo(0, 0);
+  if (source === "title" || source === "key") { try { titleBtn.focus({ preventScroll: true }); } catch (e) {} }
+}
+
+houseGifts.addEventListener("click", function (e) {
+  const g = e.target.closest(".gift");
+  if (!g) return;
+  const i = parseInt(g.dataset.i, 10), st = giftState(i);
+  if (st === "today") { leaveHouse("gift"); return; }
+  if (st === "future") { wiggle(g); toast("Opens on " + longDay(giftDate(i))); return; }
+  if (typeof openGiftSheet === "function") openGiftSheet(i, g);          // step 5
+  else toast(longDay(giftDate(i)) + " \u00b7 song " + (i + 1) + " is collected");
+});
+houseSign.addEventListener("click", function () { leaveHouse("title"); });
+jumpBtn.addEventListener("click", function () { scrollToToday(true); });
+addEventListener("keydown", function (e) { if (e.key === "Escape" && houseOpen) leaveHouse("key"); });
+addEventListener("resize", function () { if (houseOpen) onHouseScroll(); });
+
+// start: the house opens first with ?view=house, or from 23:30 (see the time engine). Otherwise the card.
+const openHouseAtStart = startInHouse && (viewParam === "house" || !locked);
+if (houseUnlocked) prefetchHouse();
+if (openHouseAtStart) enterHouse("start");
 </script>
 </body>
 </html>
