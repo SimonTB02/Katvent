@@ -350,6 +350,24 @@
   .gift.wiggle { animation: giftWiggle .55s ease; }
   @keyframes giftWiggle { 0%, 100% { transform: rotate(0) } 20% { transform: rotate(-6deg) } 40% { transform: rotate(5deg) } 60% { transform: rotate(-4deg) } 80% { transform: rotate(2deg) } }
 
+  /* ---------- STEP 4: the gift flies between the card page and the house ---------- */
+  .flier { position: fixed; left: 0; top: 0; z-index: 6; margin: 0; pointer-events: none; transform-origin: 0 0; will-change: transform; }
+  .fl-wrap { position: absolute; inset: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M7 3l1.2 3.8L12 8l-3.8 1.2L7 13l-1.2-3.8L2 8l3.8-1.2z' fill='%23f6d78b' fill-opacity='.55'/%3E%3Ccircle cx='21' cy='21' r='1.6' fill='%23f6d78b' fill-opacity='.45'/%3E%3C/svg%3E") 0 0 / 28px 28px,
+      linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,0) 38%, rgba(0,0,0,.2)),
+      linear-gradient(160deg, #d8343f, #a21c2b);
+    box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 60px rgba(216,52,63,.28), inset 0 0 0 1px rgba(255,255,255,.18); }
+  .fl-rv, .fl-rh { position: absolute; display: block; box-shadow: 0 0 6px rgba(0,0,0,.4); }
+  .fl-rv { top: 0; bottom: 0; left: 50%; width: 30px; transform: translateX(-50%);
+    background: linear-gradient(90deg, #98691a, #e9c566 20%, #fff1bd 50%, #e9c566 80%, #98691a); }
+  .fl-rh { left: 0; right: 0; top: 50%; height: 30px; transform: translateY(-50%);
+    background: linear-gradient(180deg, #98691a, #e9c566 20%, #fff1bd 50%, #e9c566 80%, #98691a); }
+  .fl-card { position: absolute; overflow: hidden; background: #111a33 center / cover no-repeat; }
+  .fl-card canvas { display: block; width: 100%; height: 100%; }
+  .fl-card.fl-fallback { background: linear-gradient(135deg, #8e1f2c, #1f7a4d); }
+  .fl-bow { position: absolute; left: 50%; height: auto; transform: translate(-50%, -62%); filter: drop-shadow(0 4px 4px rgba(0,0,0,.45)); }
+  .gift.noanim { animation: none !important; }
+
   .jump-pill { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 64px); transform: translateX(-50%); z-index: 6;
     display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 999px; cursor: pointer;
     border: 2px solid var(--gold); background: linear-gradient(180deg, #ef4b57, var(--red)); color: #fff;
@@ -1691,7 +1709,7 @@ function buildHouse() {
   }
   houseGifts.innerHTML = out;
 }
-function refreshHouse() { if (houseOpen) { buildHouse(); updateJump(); } }   // phase change or screen size change
+function refreshHouse() { if (houseBusy) { refreshPending = true; return; } if (houseOpen) { buildHouse(); updateJump(); } }   // phase change or screen size change
 if (houseMQ.addEventListener) houseMQ.addEventListener("change", refreshHouse); else if (houseMQ.addListener) houseMQ.addListener(refreshHouse);
 
 function prefetchHouse() {                                     // load the pictures quietly, so the house opens at once
@@ -1728,31 +1746,222 @@ function updateJump() {                                        // "up / down to 
 }
 function onHouseScroll() { if (!jumpRaf) jumpRaf = requestAnimationFrame(updateJump); }
 
-function enterHouse(source) {                                  // step 4 puts the shrink-and-zoom animation around this
-  if (houseOpen) return;
-  houseOpen = true;
+// ---------- 9b. STEP 4: the gift flies into the house (and back) ----------
+// Enter: a copy of the present (the "flier") shrinks, re-wraps and flies to today's slot. At the same time the house zooms and
+// fades in from nothing, growing out of that slot (the slot is the transform origin, so it never moves). Leave = the same, backwards.
+// No browser animation support, no reduced motion, or no slot to fly to: a simple crossfade instead.
+var houseBusy = false, refreshPending = false;
+const mainEl = document.querySelector("main");
+const HOUSE_T = 1250;                                   // flight time of the gift, in ms
+const FLY_EASE = "cubic-bezier(.45,0,.2,1)";
+const canAnimate = typeof Element !== "undefined" && !!Element.prototype.animate;
+const giftEl = i => houseGifts.querySelector('.gift[data-i="' + i + '"]');
+const stopScroll = e => { e.preventDefault(); };
+function lockScroll(on) {                               // no scrolling while the gift is flying
+  if (on) { window.addEventListener("wheel", stopScroll, { passive: false }); window.addEventListener("touchmove", stopScroll, { passive: false }); }
+  else { window.removeEventListener("wheel", stopScroll); window.removeEventListener("touchmove", stopScroll); }
+}
+function sparkle(x, y, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.283, sp = 1.5 + Math.random() * 5;
+    bits.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.5, g: 0.1, life: 1, decay: 0.018 + Math.random() * 0.02,
+      size: 2 + Math.random() * 4, c: Math.random() < .5 ? "#ffd86b" : "#fff3c4", shape: Math.random() < .5 ? "c" : "r",
+      rot: Math.random() * 6, vr: (Math.random() - .5) * .4 });
+  }
+}
+function chime() {                                      // soft bell (the mute button is respected: bell() goes through master)
+  try { initAudio(); if (actx && actx.state === "running") { bell(1568, 0, 1.1, .09); bell(2093, .09, 1.3, .07); bell(2637, .18, 1.4, .05); } } catch (e) {}
+}
+
+// the two looks of the flier: "big" = the present on the card page, "mini" = the little gift on the shelf (all in flier pixels)
+function flierStates(W, rev) {
+  const ring1 = "0 0 0 2px rgba(246,215,139,.95)", ring2 = "0 0 0 3px rgba(70,8,14,.55)";
+  const off1 = "0 0 0 0 rgba(246,215,139,0)", off2 = "0 0 0 0 rgba(70,8,14,0)";
+  return {
+    big: { wrapO: rev ? 0 : 1, inset: rev ? 0 : 18, rad: rev ? 26 : 14, cardO: 1,
+      shadow: rev ? ["0 18px 50px rgba(0,0,0,.55)", off1, off2] : ["0 5px 12px rgba(0,0,0,.4)", ring1, ring2],
+      bowO: rev ? 0 : 1, bowW: Math.max(96, Math.min(140, W * .4)), bowTop: 6, wrapRad: 26, rib: 30 },
+    mini: { wrapO: 1, inset: 18, rad: 14, cardO: 0, shadow: ["0 5px 12px rgba(0,0,0,.4)", ring1, ring2],
+      bowO: 1, bowW: W * .68, bowTop: W * .04, wrapRad: W * .12, rib: W * .15 }
+  };
+}
+function applyState(f, s) {
+  f.wrap.style.opacity = s.wrapO; f.wrap.style.borderRadius = s.wrapRad + "px";
+  f.rv.style.width = s.rib + "px"; f.rh.style.height = s.rib + "px";
+  const c = f.cardEl.style;
+  c.top = c.left = c.right = c.bottom = s.inset + "px"; c.borderRadius = s.rad + "px"; c.opacity = s.cardO; c.boxShadow = s.shadow.join(", ");
+  f.bow.style.opacity = s.bowO; f.bow.style.width = s.bowW + "px"; f.bow.style.top = s.bowTop + "px";
+}
+function makeFlier(W, rev) {                            // a copy of the present as it looks right now
+  const el = document.createElement("div");
+  el.className = "flier"; el.setAttribute("aria-hidden", "true");
+  el.style.width = el.style.height = W + "px";
+  el.innerHTML = '<div class="fl-wrap"><i class="fl-rv"></i><i class="fl-rh"></i></div><div class="fl-card"></div>'
+    + '<svg class="fl-bow" viewBox="0 0 160 100"><use href="#miniBow"/></svg>';
+  const wrap = el.children[0], cardEl = el.children[1], bow = el.children[2], img = $("cover");
+  if (rev) {                                            // scratched open: the cover
+    if (!card.classList.contains("noimg") && img.naturalWidth > 0) cardEl.style.backgroundImage = "url(" + JSON.stringify(img.currentSrc || img.src) + ")";
+    else cardEl.classList.add("fl-fallback");
+  } else if (canvas.width > 0 && canvas.style.display !== "none") {   // not scratched: a snapshot of the foil
+    const c = document.createElement("canvas"); c.width = canvas.width; c.height = canvas.height;
+    try { c.getContext("2d").drawImage(canvas, 0, 0); cardEl.appendChild(c); } catch (e) {}
+  }
+  return { el: el, wrap: wrap, cardEl: cardEl, bow: bow, rv: wrap.children[0], rh: wrap.children[1], st: flierStates(W, rev), W: W };
+}
+// geometry g = { x, y, k } (position on screen, scale). rev = false: card to gift. rev = true: gift to card (all timings mirrored).
+function flyFlier(f, g0, g1, rev) {
+  const T = HOUSE_T, a = rev ? f.st.mini : f.st.big, b = rev ? f.st.big : f.st.mini;
+  const tr = g => "translate(" + g.x + "px," + g.y + "px) scale(" + g.k + ")";
+  const mid = { x: (g0.x + g1.x) / 2, y: (g0.y + g1.y) / 2 - 34, k: (g0.k + g1.k) / 2 };
+  applyState(f, a); f.el.style.transform = tr(g0);
+  const mk = (el, kf, delay, dur, easing) => el.animate(kf, { delay: rev ? T - delay - dur : delay, duration: dur, fill: "both", easing: easing || "cubic-bezier(.4,0,.2,1)" });
+  const shape = s => ({ top: s.inset + "px", left: s.inset + "px", right: s.inset + "px", bottom: s.inset + "px", borderRadius: s.rad + "px", boxShadow: s.shadow.join(", ") });
+  const list = [f.el.animate([{ transform: tr(g0) }, { transform: tr(mid), offset: .5 }, { transform: tr(g1) }], { duration: T, fill: "both", easing: FLY_EASE })];
+  if (a.wrapO !== b.wrapO) list.push(mk(f.wrap, [{ opacity: a.wrapO }, { opacity: b.wrapO }], 100, 520));     // the paper comes back
+  list.push(mk(f.cardEl, [shape(a), shape(b)], 0, 520));                                                      // the window closes
+  list.push(mk(f.cardEl, [{ opacity: a.cardO }, { opacity: b.cardO }], 430, 470));                            // the card disappears under the paper
+  if (a.bowO !== b.bowO) list.push(mk(f.bow, [{ opacity: a.bowO }, { opacity: b.bowO }], 330, 420));         // the bow pops back on
+  list.push(mk(f.bow, [{ width: a.bowW + "px", top: a.bowTop + "px" }, { width: b.bowW + "px", top: b.bowTop + "px" }], 0, T, FLY_EASE));
+  list.push(mk(f.wrap, [{ borderRadius: a.wrapRad + "px" }, { borderRadius: b.wrapRad + "px" }], 0, T, FLY_EASE));
+  list.push(mk(f.rv, [{ width: a.rib + "px" }, { width: b.rib + "px" }], 0, T, FLY_EASE));
+  list.push(mk(f.rh, [{ height: a.rib + "px" }, { height: b.rib + "px" }], 0, T, FLY_EASE));
+  return list;
+}
+function cancelAll(run) { run.anims.forEach(function (a) { try { a.cancel(); } catch (e) {} }); run.anims = []; }
+function resetGift(g) { if (g) { g.style.visibility = ""; g.classList.remove("noanim"); } }
+function landFlier(f, g, gb, toHouse) {                 // the gift arrives: swap flier and real thing, sparkle, bell
+  if (toHouse) {
+    resetGift(g);
+    try { g.animate([{ transform: "scale(1.15)" }, { transform: "scale(1)" }], { duration: 420, easing: "cubic-bezier(.2,1.6,.4,1)" }); } catch (e) {}
+    sparkle(gb.left + gb.width / 2, gb.top + gb.height / 2, reduce ? 10 : 34); chime();
+  } else {
+    $("frameWrap").style.visibility = "";
+    const r = $("frame").getBoundingClientRect();
+    sparkle(r.left + r.width / 2, r.top + r.height / 2, reduce ? 8 : 22);
+  }
+  try { const o = f.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: "forwards" }); o.finished.then(function () { f.el.remove(); }, function () {}); }
+  catch (e) { f.el.remove(); }
+}
+
+function showHouseNow(source) {                         // no animation (page opens on the house)
   buildHouse();
   houseView.hidden = false;
   document.body.classList.add("view-house"); document.body.dataset.view = "house";
   scrollToToday(false);
   updateJump();
   addEventListener("scroll", onHouseScroll, { passive: true });
-  if (source === "title") { try { houseSign.focus({ preventScroll: true }); } catch (e) {} }
 }
-function leaveHouse(source) {                                  // step 4 puts the reverse animation around this
-  if (!houseOpen) return;
+function endEnter(run, source, g) {
+  if (run.done) return; run.done = true;
+  cancelAll(run); if (run.fl) run.fl.el.remove();
+  houseView.style.opacity = houseView.style.pointerEvents = houseView.style.transformOrigin = "";
+  mainEl.style.cssText = ""; $("frameWrap").style.visibility = "";
+  resetGift(g);
+  document.body.classList.add("view-house"); document.body.dataset.view = "house";
+  lockScroll(false);
+  addEventListener("scroll", onHouseScroll, { passive: true });
+  updateJump();
+  if (source === "title") { try { houseSign.focus({ preventScroll: true }); } catch (e) {} }
+  houseBusy = false;
+  if (refreshPending) { refreshPending = false; refreshHouse(); }
+}
+function endLeave(run, source, g) {
+  if (run.done) return; run.done = true;
+  cancelAll(run); if (run.fl) run.fl.el.remove();
   houseOpen = false;
-  removeEventListener("scroll", onHouseScroll);
-  document.body.classList.remove("view-house"); document.body.dataset.view = "card";
-  houseView.hidden = true; jumpBtn.hidden = true;
-  toastEl.classList.remove("show");
+  houseView.hidden = true;
+  houseView.style.opacity = houseView.style.pointerEvents = houseView.style.transformOrigin = "";
+  mainEl.style.cssText = ""; $("frameWrap").style.visibility = "";
+  resetGift(g);
+  lockScroll(false);
   window.scrollTo(0, 0);
   if (source === "title" || source === "key") { try { titleBtn.focus({ preventScroll: true }); } catch (e) {} }
+  houseBusy = false;
+}
+
+function enterHouse(source) {
+  if (houseOpen || houseBusy) return;
+  houseOpen = true;
+  if (source === "start" || !canAnimate) { showHouseNow(source); return; }
+  houseBusy = true;
+  const sy = window.scrollY || 0, fr = $("frame").getBoundingClientRect(), rev = revealed;
+  buildHouse();
+  houseView.hidden = false; houseView.style.opacity = "0"; houseView.style.pointerEvents = "none";
+  mainEl.style.cssText = "position:fixed;left:0;right:0;top:" + (-sy) + "px;";   // the card page stays exactly where it is, but out of the flow
+  lockScroll(true);
+  scrollToToday(false);
+  const g = giftEl(days), gbx = g && g.querySelector(".gbox"), gb = gbx && gbx.getBoundingClientRect();
+  const run = { done: false, anims: [], fl: null };
+  const finish = () => endEnter(run, source, g);
+  setTimeout(finish, HOUSE_T + 2600);                   // safety net, whatever happens
+  if (reduce || !g || !gb || gb.width < 4 || fr.width < 40) {   // crossfade
+    run.anims.push(mainEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: "forwards" }));
+    const a = houseView.animate([{ opacity: 0 }, { opacity: 1 }], { delay: 140, duration: 380, fill: "both" });
+    run.anims.push(a); a.finished.then(finish, finish);
+    return;
+  }
+  const f = makeFlier(fr.width, rev); run.fl = f;
+  document.body.appendChild(f.el);
+  $("frameWrap").style.visibility = "hidden";           // the flier takes over from the real card
+  g.style.visibility = "hidden"; g.classList.add("noanim");
+  const hr = houseView.getBoundingClientRect();
+  houseView.style.transformOrigin = (gb.left + gb.width / 2 - hr.left) + "px " + (gb.top + gb.height / 2 - hr.top) + "px";
+  const fly = flyFlier(f, { x: fr.left, y: fr.top, k: 1 }, { x: gb.left, y: gb.top, k: gb.width / fr.width }, false);
+  run.anims.push.apply(run.anims, fly);
+  run.anims.push(mainEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: "forwards" }));      // song details + countdown fade away
+  run.anims.push(houseView.animate([{ opacity: 0, transform: "scale(.12)" }, { opacity: 1, transform: "scale(1)" }],
+    { delay: 250, duration: 1100, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" }));                          // the house grows out of the slot
+  const tr = todayRow(), rows = houseGifts.children;                                                            // the gifts appear row by row
+  for (let r = Math.max(0, tr - 8); r < Math.min(rows.length, tr + 9); r++) {
+    const d = Math.min(5, Math.abs(r - tr)), slots = rows[r].querySelectorAll(".slot");
+    for (let c = 0; c < slots.length; c++) {
+      run.anims.push(slots[c].animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
+        { delay: 700 + d * 70 + c * 40, duration: 380, easing: "ease-out", fill: "backwards" }));
+    }
+  }
+  fly[0].finished.then(function () { landFlier(f, g, gb, true); setTimeout(finish, 450); }, function () {});
+}
+
+function leaveHouse(source) {
+  if (!houseOpen || houseBusy) return;
+  if (!canAnimate) { houseOpen = false; document.body.classList.remove("view-house"); document.body.dataset.view = "card"; houseView.hidden = true; jumpBtn.hidden = true; window.scrollTo(0, 0); return; }
+  houseBusy = true;
+  removeEventListener("scroll", onHouseScroll);
+  jumpBtn.hidden = true; toastEl.classList.remove("show");
+  lockScroll(true);
+  const g = giftEl(days), gbx = g && g.querySelector(".gbox");
+  let gb = gbx && gbx.getBoundingClientRect();
+  if (g && gb && (gb.bottom < 0 || gb.top > innerHeight - 40)) { scrollToToday(false); gb = gbx.getBoundingClientRect(); }   // today's shelf was off screen
+  document.body.classList.remove("view-house"); document.body.dataset.view = "card";
+  mainEl.style.cssText = "position:fixed;left:0;right:0;top:0;opacity:0;pointer-events:none;";                   // bring the card page back, invisible, to measure it
+  const fr = $("frame").getBoundingClientRect(), rev = revealed;
+  const run = { done: false, anims: [], fl: null };
+  const finish = () => endLeave(run, source, g);
+  houseView.style.pointerEvents = "none";
+  setTimeout(finish, HOUSE_T + 2600);
+  if (reduce || !g || !gb || gb.width < 4 || fr.width < 40) {   // crossfade
+    run.anims.push(mainEl.animate([{ opacity: 0 }, { opacity: 1 }], { delay: 150, duration: 360, fill: "forwards" }));
+    const a = houseView.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, fill: "forwards" });
+    run.anims.push(a); a.finished.then(finish, finish);
+    return;
+  }
+  const f = makeFlier(fr.width, rev); run.fl = f;
+  document.body.appendChild(f.el);
+  $("frameWrap").style.visibility = "hidden";
+  g.style.visibility = "hidden"; g.classList.add("noanim");
+  const hr = houseView.getBoundingClientRect();
+  houseView.style.transformOrigin = (gb.left + gb.width / 2 - hr.left) + "px " + (gb.top + gb.height / 2 - hr.top) + "px";
+  const fly = flyFlier(f, { x: gb.left, y: gb.top, k: gb.width / fr.width }, { x: fr.left, y: fr.top, k: 1 }, true);
+  run.anims.push.apply(run.anims, fly);
+  run.anims.push(houseView.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(.12)" }],
+    { delay: 100, duration: 1050, easing: "cubic-bezier(.55,0,.85,.4)", fill: "both" }));                        // the house shrinks back into the slot
+  run.anims.push(mainEl.animate([{ opacity: 0 }, { opacity: 1 }], { delay: 500, duration: 650, fill: "forwards" }));
+  fly[0].finished.then(function () { landFlier(f, g, gb, false); setTimeout(finish, 450); }, function () {});
 }
 
 houseGifts.addEventListener("click", function (e) {
   const g = e.target.closest(".gift");
-  if (!g) return;
+  if (!g || houseBusy) return;
   const i = parseInt(g.dataset.i, 10), st = giftState(i);
   if (st === "today") { leaveHouse("gift"); return; }
   if (st === "future") { wiggle(g); toast("Opens on " + longDay(giftDate(i))); return; }
