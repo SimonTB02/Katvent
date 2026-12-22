@@ -272,9 +272,10 @@
     overflow: hidden; visibility: hidden; pointer-events: none; }
   .sprite { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 
-  /* --hw = width of the whole villa. Phones: wider than the screen (centred), so the gifts stay big enough. */
-  .house-view { --hw: min(150vw, 760px); position: relative; z-index: 2; overflow-x: clip;
-    padding: calc(env(safe-area-inset-top) + 56px) 0 calc(env(safe-area-inset-bottom) + var(--ground) + var(--s5)); }
+  /* --hw = width of the whole villa. Phones: the villa fills the screen width (the picture has its own small margin), so nothing is cut off. */
+  .house-view { --hw: min(100vw, 600px); position: relative; z-index: 2; overflow-x: clip;
+    /* the bottom of the villa ends BEHIND the snow hills of the scene (they rise about 28 to 67 * k px above the screen edge) */
+    padding: calc(env(safe-area-inset-top) + 56px) 0 calc(46px * var(--k)); }
   @media (min-width: 700px) { .house-view { --hw: min(94vw, 1020px); } }
   /* --u = one pixel of the original villa picture (1152 px wide). All measurements below are in villa pixels. */
   .house { --u: calc(var(--hw) / 1152);
@@ -294,14 +295,14 @@
     height: calc(var(--rows, 34) * var(--rowh));
     background: #6b4326 url("interior-tile.webp") repeat-y 0 0 / 100% var(--rowh); }
   .house-gifts { position: absolute; z-index: 2; left: 23.4%; width: 53.2%; top: calc(300 * var(--u)); }
-  .hrow { position: relative; height: var(--rowh); display: grid; grid-template-columns: repeat(var(--cols, 3), 1fr); padding-inline: 14%; }
+  .hrow { position: relative; height: var(--rowh); display: grid; grid-template-columns: repeat(var(--cols, 3), 1fr); padding-inline: 9%; }
   /* the gift stands on the shelf: the shelf top sits at 79% of the row */
   .slot { display: flex; align-items: flex-end; justify-content: center; padding-bottom: calc(var(--rowh) * .21); }
 
-  .mplaque { position: absolute; left: 5%; top: 11%; z-index: 2; pointer-events: none; transform: rotate(-2deg);
+  .mplaque { position: absolute; left: 3%; top: 2%; z-index: 2; pointer-events: none; transform: rotate(-2deg);
     padding: calc(4 * var(--u)) calc(14 * var(--u)); border-radius: calc(7 * var(--u)); border: 1px solid #7a520f;
     background: linear-gradient(180deg, #f0cf75, #c99a3d); color: #3a2208;
-    font-family: var(--serif); font-weight: 700; font-size: max(11px, calc(30 * var(--u))); line-height: 1;
+    font-family: var(--serif); font-weight: 700; font-size: max(10px, calc(30 * var(--u))); line-height: 1;
     box-shadow: 0 2px 5px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.5); }
 
   /* the sign on the roof = the title button */
@@ -317,7 +318,7 @@
   .house-sign:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
   /* a mini gift = a small copy of the big present: red star paper, gold ribbon, the same bow */
-  .gift { position: relative; width: 78%; aspect-ratio: 1; padding: 0; border: 0; background: none; font: inherit; color: inherit;
+  .gift { position: relative; width: 86%; aspect-ratio: 1; padding: 0; border: 0; background: none; font: inherit; color: inherit;
     cursor: pointer; transform-origin: 50% 100%; -webkit-tap-highlight-color: transparent; transition: transform .2s, filter .3s; }
   @media (hover:hover) { .gift:hover { transform: translateY(-3px); } }
   .gift:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; border-radius: 12%; }
@@ -336,14 +337,9 @@
     filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
   .gtag { position: absolute; left: 50%; bottom: -9%; transform: translateX(-50%) rotate(-3deg); white-space: nowrap; pointer-events: none;
     padding: 1px 6px; border-radius: 4px; background: linear-gradient(180deg, #f6d98a, #c99a3d); color: #4a2d08;
-    font-family: var(--sans); font-weight: 800; font-size: max(8px, calc(15 * var(--u))); line-height: 1.3;
+    font-family: var(--sans); font-weight: 800; font-size: max(9px, calc(15 * var(--u))); line-height: 1.3;
     box-shadow: 0 1px 3px rgba(0,0,0,.5); }
-  .gmed { position: absolute; left: 50%; top: 50%; width: 40%; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none;
-    display: grid; place-items: center; border-radius: 50%; border: 1px solid #8a5f14; color: #6b4510;
-    background: radial-gradient(circle at 35% 30%, #fff2c0, #e0b04a 55%, #a87a24);
-    font-family: var(--sans); font-weight: 800; font-size: max(9px, calc(30 * var(--u))); line-height: 1;
-    box-shadow: 0 1px 3px rgba(0,0,0,.55); }
-  .st-future { filter: saturate(.72) brightness(.8); }
+  .st-future { filter: saturate(.55) brightness(.52); }   /* gifts that still have to come: clearly darker */
   .st-today { animation: giftBounce 2.4s ease-in-out infinite; }
   .st-today .gbox { box-shadow: 0 0 0 2px rgba(246,215,139,.9), 0 0 calc(36 * var(--u)) rgba(246,215,139,.8), 0 calc(6 * var(--u)) calc(12 * var(--u)) rgba(0,0,0,.5); }
   @keyframes giftBounce { 0%, 100% { transform: translateY(0) } 45% { transform: translateY(calc(-10 * var(--u))) } }
@@ -367,6 +363,57 @@
   .fl-card.fl-fallback { background: linear-gradient(135deg, #8e1f2c, #1f7a4d); }
   .fl-bow { position: absolute; left: 50%; height: auto; transform: translate(-50%, -62%); filter: drop-shadow(0 4px 4px rgba(0,0,0,.45)); }
   .gift.noanim { animation: none !important; }
+
+  /* ---------- STEP 5: album covers on the shelves, the song sheet, the scene behind the house ---------- */
+  .gift.st-past .gcov { position: absolute; inset: 0; border-radius: 9%; overflow: hidden;
+    background: linear-gradient(135deg, #1d2b52, #0d1530);
+    box-shadow: 0 0 0 1.5px rgba(246,215,139,.9), 0 calc(6 * var(--u)) calc(12 * var(--u)) rgba(0,0,0,.55); }
+  .gcov::before { content: "\266a"; position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+    font-family: var(--sans); font-weight: 800; font-size: calc(80 * var(--u)); line-height: 1; color: rgba(246,215,139,.4); }
+  .gcov img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; animation: covIn .5s ease both; }
+  .gcov img:not([src]) { display: none; }
+  @keyframes covIn { from { opacity: 0 } }
+  .gift.lifted .gcov { visibility: hidden; }
+
+  /* while the house is open, the snowy scene (snow, Pongo, market, trees) is the bottom of the screen:
+     the dark fade on top of it goes away, so the house runs down behind the snow.
+     The tall mountain and cathedral would stand in front of the gifts at the bottom of the screen, so they fade away.
+     Want them to stay? Delete the last rule below. */
+  .scenefade, .s-mtn, .s-mtnfill, .s-cath { transition: opacity .7s ease; }
+  body.scene-house .scenefade { opacity: 0; }
+  body.scene-house .s-mtn, body.scene-house .s-mtnfill, body.scene-house .s-cath { opacity: 0; }
+
+  .sheet-back { position: fixed; inset: 0; z-index: 8; display: flex; overflow-y: auto; overscroll-behavior: contain;
+    padding: calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 24px);
+    background: rgba(5,10,28,.8); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .sheet { margin: auto; width: min(100%, 360px); display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .sheet-cover { position: relative; flex: none; width: min(76vw, 320px, 42vh); aspect-ratio: 1; border-radius: 20px; overflow: hidden;
+    background: linear-gradient(135deg, #8e1f2c, #1f7a4d); box-shadow: 0 18px 50px rgba(0,0,0,.6), 0 0 0 1px rgba(246,215,139,.35); }
+  .sheet-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .sheet-cover img:not([src]) { display: none; }
+  .sheet-fb { position: absolute; inset: 0; display: grid; place-items: center; font-size: 64px; color: rgba(255,255,255,.8); }
+  .sheet-info { display: flex; flex-direction: column; align-items: center; max-width: 100%; margin-top: 22px; }
+  .sheet-date { font-weight: 800; letter-spacing: .14em; text-transform: uppercase; font-size: 12px; color: var(--gold); text-wrap: balance; }
+  .sheet-title { margin-top: 8px; font-size: clamp(24px, 6.5vw, 30px); font-weight: 800; line-height: 1.12; letter-spacing: -.01em;
+    text-wrap: balance; overflow-wrap: anywhere; text-shadow: 0 2px 12px rgba(0,0,0,.4); }
+  .sheet-artist { margin-top: 6px; font-size: 17px; color: var(--gold); font-weight: 700; }
+  .sheet-artist:empty { display: none; }
+  .sheet-play { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: min(100%, 300px); min-height: 56px;
+    margin-top: 22px; padding: 0 24px; border-radius: 999px; text-decoration: none; font-weight: 800; font-size: 18px; color: #fff; letter-spacing: .02em;
+    background: linear-gradient(180deg, #ef4b57, var(--red)); border: 2px solid var(--gold);
+    box-shadow: 0 6px 18px rgba(216,52,63,.5), inset 0 1px 0 rgba(255,255,255,.4); transition: transform .2s, filter .2s; }
+  .sheet-play svg { width: 22px; height: 22px; flex: none; }
+  .sheet-play:active { transform: scale(.96); }
+  @media (hover:hover) { .sheet-play:hover { transform: translateY(-2px); filter: brightness(1.07); } }
+  .sheet-sub { margin-top: 12px; font-size: 13px; color: var(--ink-2); }
+  .sheet-note { margin-top: 16px; max-width: 320px; padding: 12px 18px; border-radius: 16px; font-size: 14px; line-height: 1.5; color: #e9eefb;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); }
+  .sheet-note:empty { display: none; }
+  .sheet-x { position: fixed; top: calc(env(safe-area-inset-top) + 14px); right: 14px; z-index: 2; width: 44px; height: 44px; padding: 0;
+    display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.12);
+    color: #fff; cursor: pointer; }
+  .sheet-x:focus-visible, .sheet-play:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { .scenefade, .s-mtn, .s-mtnfill, .s-cath { transition: none; } .gcov img { animation: none; } }
 
   .jump-pill { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 64px); transform: translateX(-50%); z-index: 6;
     display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 999px; cursor: pointer;
@@ -1675,14 +1722,18 @@ function giftState(i) {
 }
 function giftHTML(i) {
   const d = giftDate(i), st = giftState(i), n = i + 1;
-  const label = st === "future" ? "Song " + n + ", opens on " + longDay(d)
-    : st === "today" ? "Song " + n + ", today. Back to the scratch card"
-    : "Song " + n + ", " + longDay(d) + ", collected";
+  const tag = '<span class="gtag" aria-hidden="true">' + d.getDate() + " " + shortMonth(d) + "</span>";
+  if (st === "past") {                                         // a day that has passed is no longer a gift: it is the album cover
+    const cu = coverUrl[i] || (coverUrl[i] = coverFromCache(songs[i].id));
+    return '<button type="button" class="gift st-past" data-i="' + i + '" aria-label="Song ' + n + ", " + longDay(d) + '. Show the song">'
+      + '<span class="gcov"><img alt="" decoding="async" draggable="false"' + (cu ? ' src="' + String(cu).replace(/"/g, "&quot;") + '"' : "") + ' onerror="this.remove()"></span>'
+      + tag + "</button>";
+  }
+  const label = st === "future" ? "Song " + n + ", opens on " + longDay(d) : "Song " + n + ", today. Back to the scratch card";
   return '<button type="button" class="gift st-' + st + '" data-i="' + i + '" aria-label="' + label + '">'
     + '<span class="gbox"><i class="grib v"></i><i class="grib h"></i></span>'
     + '<svg class="gbow" viewBox="0 0 160 100" aria-hidden="true"><use href="#miniBow"/></svg>'
-    + (st === "past" ? '<span class="gmed" aria-hidden="true">\u266a</span>' : "")
-    + '<span class="gtag" aria-hidden="true">' + d.getDate() + " " + shortMonth(d) + "</span></button>";
+    + tag + "</button>";
 }
 function buildHouse() {
   const total = songs.length, cols = houseMQ.matches ? 4 : 3, rows = Math.ceil(total / cols);
@@ -1708,6 +1759,8 @@ function buildHouse() {
     out += "</div>";
   }
   houseGifts.innerHTML = out;
+  observeCovers();                                             // fetch the covers of the shelves near the screen
+  if (sheetEl && sheetIdx >= 0) { const lt = giftEl(sheetIdx); if (lt) { lt.classList.add("lifted"); sheetTile = lt; } }
 }
 function refreshHouse() { if (houseBusy) { refreshPending = true; return; } if (houseOpen) { buildHouse(); updateJump(); } }   // phase change or screen size change
 if (houseMQ.addEventListener) houseMQ.addEventListener("change", refreshHouse); else if (houseMQ.addListener) houseMQ.addListener(refreshHouse);
@@ -1844,6 +1897,7 @@ function landFlier(f, g, gb, toHouse) {                 // the gift arrives: swa
 }
 
 function showHouseNow(source) {                         // no animation (page opens on the house)
+  document.body.classList.add("scene-house");
   buildHouse();
   houseView.hidden = false;
   document.body.classList.add("view-house"); document.body.dataset.view = "house";
@@ -1884,6 +1938,7 @@ function enterHouse(source) {
   houseOpen = true;
   if (source === "start" || !canAnimate) { showHouseNow(source); return; }
   houseBusy = true;
+  document.body.classList.add("scene-house");
   const sy = window.scrollY || 0, fr = $("frame").getBoundingClientRect(), rev = revealed;
   buildHouse();
   houseView.hidden = false; houseView.style.opacity = "0"; houseView.style.pointerEvents = "none";
@@ -1924,8 +1979,9 @@ function enterHouse(source) {
 
 function leaveHouse(source) {
   if (!houseOpen || houseBusy) return;
-  if (!canAnimate) { houseOpen = false; document.body.classList.remove("view-house"); document.body.dataset.view = "card"; houseView.hidden = true; jumpBtn.hidden = true; window.scrollTo(0, 0); return; }
+  if (!canAnimate) { houseOpen = false; document.body.classList.remove("scene-house"); document.body.classList.remove("view-house"); document.body.dataset.view = "card"; houseView.hidden = true; jumpBtn.hidden = true; window.scrollTo(0, 0); return; }
   houseBusy = true;
+  document.body.classList.remove("scene-house");
   removeEventListener("scroll", onHouseScroll);
   jumpBtn.hidden = true; toastEl.classList.remove("show");
   lockScroll(true);
@@ -1959,6 +2015,145 @@ function leaveHouse(source) {
   fly[0].finished.then(function () { landFlier(f, g, gb, false); setTimeout(finish, 450); }, function () {});
 }
 
+// ---------- 9c. STEP 5: album covers on the shelves + the song sheet ----------
+// A day that has passed is no longer a gift, it shows the album cover. Covers are fetched quietly (Spotify oEmbed, three at a time,
+// only for the shelves near the screen) and remembered on this device. Tapping a cover opens a sheet with cover, title, artist and Play.
+var sheetEl = null, sheetIdx = -1, sheetTile = null, sheetClosing = false;
+const coverUrl = {}, coverTry = {}, coverQueue = [];
+const COVER_KEY = "scratchsong-cov1-";
+let coverActive = 0, coverIO = null;
+
+function coverFromCache(id) {
+  try { const m = JSON.parse(localStorage.getItem("scratchsong-meta3-" + id)); if (m && m.cover) return m.cover; } catch (e) {}
+  try { const c = localStorage.getItem(COVER_KEY + id); if (c) return c; } catch (e) {}
+  return "";
+}
+function paintCover(i) {
+  const tl = giftEl(i), im = tl && tl.querySelector(".gcov img");
+  if (im && coverUrl[i] && !im.getAttribute("src")) im.src = coverUrl[i];
+}
+function pumpCovers() {
+  while (coverActive < 3 && coverQueue.length) {
+    const i = coverQueue.shift(); coverActive++;
+    oembedMeta(songs[i].id).then(function (m) {
+      if (m && m.cover) { coverUrl[i] = m.cover; try { localStorage.setItem(COVER_KEY + songs[i].id, m.cover); } catch (e) {} paintCover(i); }
+      else setTimeout(function () { coverTry[i] = 0; }, 30000);          // failed: allowed to try again later
+    }).catch(function () { setTimeout(function () { coverTry[i] = 0; }, 30000); }).then(function () { coverActive--; pumpCovers(); });
+  }
+}
+function requestCover(i) {
+  if (coverUrl[i]) { paintCover(i); return; }
+  if (coverTry[i]) return;
+  coverTry[i] = 1;
+  const c = coverFromCache(songs[i].id);
+  if (c) { coverUrl[i] = c; paintCover(i); return; }
+  coverQueue.push(i);
+  coverQueue.sort(function (x, y) { return Math.abs(x - days) - Math.abs(y - days); });   // the days closest to today first
+  pumpCovers();
+}
+function observeCovers() {
+  if (coverIO) { coverIO.disconnect(); coverIO = null; }
+  const tiles = houseGifts.querySelectorAll(".gift.st-past");
+  if (!("IntersectionObserver" in window)) { tiles.forEach(function (tl) { requestCover(+tl.dataset.i); }); return; }
+  coverIO = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { requestCover(+e.target.dataset.i); coverIO.unobserve(e.target); } });
+  }, { rootMargin: "800px 0px" });
+  tiles.forEach(function (tl) { coverIO.observe(tl); });
+}
+
+const SHEET_X = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const SHEET_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
+function paintSheet(back, m, i) {
+  const img = back.querySelector(".sheet-cover img");
+  back.querySelector(".sheet-title").textContent = m ? m.title : "A mystery song \ud83c\udfb6";
+  back.querySelector(".sheet-artist").textContent = m && m.artist ? m.artist : "";
+  if (m && m.cover) {
+    if (!coverUrl[i]) { coverUrl[i] = m.cover; paintCover(i); }
+    if (!img.getAttribute("src")) img.src = m.cover;
+    img.alt = "Album cover of " + m.title;
+  }
+}
+async function sheetArtistLater(i, m) {                        // no artist yet (lookup busy): ask again a few times
+  for (const delay of [2500, 7000, 15000]) {
+    await wait(delay);
+    if (sheetIdx !== i || !sheetEl) return;
+    const full = await odesliMeta(songs[i].id);
+    if (full && full.artist) { m.artist = full.artist; cacheMeta(songs[i].id, m); paintSheet(sheetEl, m, i); return; }
+  }
+}
+function openGiftSheet(i, tile) {
+  if (sheetEl || houseBusy) return;
+  const sg = songs[i], d = giftDate(i);
+  const back = document.createElement("div");
+  back.className = "sheet-back"; back.setAttribute("role", "dialog"); back.setAttribute("aria-modal", "true"); back.setAttribute("aria-label", "Song " + (i + 1));
+  back.innerHTML = '<button type="button" class="sheet-x" aria-label="Close">' + SHEET_X + "</button>"
+    + '<div class="sheet"><div class="sheet-cover"><span class="sheet-fb" aria-hidden="true">\u266a</span><img alt=""></div>'
+    + '<div class="sheet-info"><div class="sheet-date"></div><div class="sheet-title">\u2026</div><div class="sheet-artist"></div>'
+    + '<a class="sheet-play" target="_blank" rel="noopener">' + SHEET_PLAY + 'Play this song</a>'
+    + '<div class="sheet-sub">Choose Spotify, Apple Music or Deezer</div><div class="sheet-note"></div></div></div>';
+  const img = back.querySelector(".sheet-cover img"), cover = back.querySelector(".sheet-cover"), info = back.querySelector(".sheet-info");
+  back.querySelector(".sheet-date").textContent = fmt(d, { day: "numeric", month: "long" }) + " \u00b7 Song " + (i + 1) + " of " + songs.length;
+  back.querySelector(".sheet-play").href = sg.link;
+  if (NOTES[i + 1]) back.querySelector(".sheet-note").textContent = NOTES[i + 1];
+  img.onerror = function () { img.removeAttribute("src"); };
+  const cu = coverUrl[i] || coverFromCache(sg.id);
+  if (cu) img.src = cu;
+  document.body.appendChild(back);
+  sheetEl = back; sheetIdx = i; sheetTile = tile; sheetClosing = false;
+  tile.classList.add("lifted");
+
+  const tc = tile.querySelector(".gcov"), tr = tc && tc.getBoundingClientRect(), cr = cover.getBoundingClientRect();
+  if (canAnimate && !reduce && tr && tr.width > 4) {           // the cover grows out of its place on the shelf
+    const s = tr.width / cr.width;
+    cover.animate([{ transform: "translate(" + (tr.left - cr.left) + "px," + (tr.top - cr.top) + "px) scale(" + s + ")" }, { transform: "none" }],
+      { duration: 460, easing: "cubic-bezier(.2,.8,.2,1)" });
+    back.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, fill: "both" });
+    info.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { delay: 220, duration: 380, easing: "ease-out", fill: "backwards" });
+  } else if (canAnimate) back.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, fill: "both" });
+
+  back.addEventListener("click", function (e) { if (!e.target.closest(".sheet-cover, .sheet-info")) closeGiftSheet(); });
+  back.querySelector(".sheet-x").addEventListener("click", closeGiftSheet);
+  back.addEventListener("keydown", function (e) {              // keep the Tab key inside the sheet
+    if (e.key !== "Tab") return;
+    const f = back.querySelectorAll("button, a[href]"), first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+  try { back.querySelector(".sheet-x").focus({ preventScroll: true }); } catch (e) {}
+
+  loadMeta(sg.id).then(function (m) {
+    if (sheetIdx !== i || !sheetEl) return;
+    paintSheet(back, m, i);
+    if (m && !m.artist) sheetArtistLater(i, m);
+  });
+}
+function closeGiftSheet() {
+  if (!sheetEl || sheetClosing) return;
+  sheetClosing = true;
+  const back = sheetEl, i = sheetIdx;
+  const finish = function () {
+    if (sheetEl !== back) return;
+    back.remove(); sheetEl = null; sheetIdx = -1; sheetTile = null; sheetClosing = false;
+    const tl = giftEl(i); if (tl) { tl.classList.remove("lifted"); try { tl.focus({ preventScroll: true }); } catch (e) {} }
+  };
+  const tl = giftEl(i), tc = tl && tl.querySelector(".gcov"), cover = back.querySelector(".sheet-cover");
+  setTimeout(finish, 900);
+  if (canAnimate && !reduce && tc) {
+    const tr = tc.getBoundingClientRect(), cr = cover.getBoundingClientRect();
+    if (tr.width > 4 && tr.bottom > 0 && tr.top < innerHeight) {   // the cover flies back to its place on the shelf
+      const s = tr.width / cr.width;
+      const a = cover.animate([{ transform: "none" }, { transform: "translate(" + (tr.left - cr.left) + "px," + (tr.top - cr.top) + "px) scale(" + s + ")" }],
+        { duration: 360, easing: "cubic-bezier(.5,0,.8,.4)", fill: "forwards" });
+      back.querySelector(".sheet-info").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" });
+      back.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360, easing: "ease-in", fill: "forwards" });
+      a.finished.then(finish, finish);
+      return;
+    }
+  }
+  if (canAnimate) { const o = back.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" }); o.finished.then(finish, finish); }
+  else finish();
+}
+
 houseGifts.addEventListener("click", function (e) {
   const g = e.target.closest(".gift");
   if (!g || houseBusy) return;
@@ -1970,7 +2165,7 @@ houseGifts.addEventListener("click", function (e) {
 });
 houseSign.addEventListener("click", function () { leaveHouse("title"); });
 jumpBtn.addEventListener("click", function () { scrollToToday(true); });
-addEventListener("keydown", function (e) { if (e.key === "Escape" && houseOpen) leaveHouse("key"); });
+addEventListener("keydown", function (e) { if (e.key === "Escape") { if (sheetEl) closeGiftSheet(); else if (houseOpen) leaveHouse("key"); } });
 addEventListener("resize", function () { if (houseOpen) onHouseScroll(); });
 
 // start: the house opens first with ?view=house, or from 23:30 (see the time engine). Otherwise the card.
