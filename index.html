@@ -3,16 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1b3a">
+<meta name="theme-color" content="#050b1f">
 <meta name="description" content="A new song every day, hidden under a scratch card.">
-<title>Katarina's Music Advent 🎄</title>
+<script>
+// THEME SWITCH: christmas look until 27 Dec, new year look from 28 Dec on (runs in the head, so there is no flash).
+// Test links: ?theme=nye or ?theme=xmas forces a look. ?day=N and ?time=..&plus=N are followed too.
+(function () {
+  var NYE_FROM = new Date(2026, 11, 28);   // first day of the new year look (month is 0-based)
+  var START0   = new Date(2026, 11, 24);   // keep in sync with START in the main script
+  var q = new URLSearchParams(location.search), forced = q.get("theme"), on;
+  if (forced === "nye") on = true;
+  else if (forced === "xmas") on = false;
+  else {
+    var d = new Date();
+    if (q.has("day")) d = new Date(START0.getFullYear(), START0.getMonth(), START0.getDate() + (parseInt(q.get("day"), 10) || 0));
+    else if (q.has("time")) d.setDate(d.getDate() + (parseInt(q.get("plus"), 10) || 0));
+    on = new Date(d.getFullYear(), d.getMonth(), d.getDate()) >= NYE_FROM;
+  }
+  if (on) document.documentElement.classList.add("theme-nye");
+})();
+</script>
+<title>Katarina's Music Calendar 🥂</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
   /* --k = scene scale (script, from screen size)   --p = scroll progress 0..1   --mx = mouse position -1..1 (desktop) */
   :root {
-    --gold:#f6d78b; --gold2:#c99a3d; --red:#d8343f;
+    --gold:#f6d78b; --gold2:#c99a3d;
+    /* theme colours: christmas values here, new year values in :root.theme-nye */
+    --bg:#070f26; --bg-rgb:7,15,38; --sky-a:#1f3f77; --sky-b:#0e2147;
+    --paper-a:#d8343f; --paper-b:#a21c2b; --paper-glow:216,52,63;
+    --btn-a:#ef4b57; --btn-b:#d8343f; --btn-text:#fff; --btn-glow:216,52,63;
+    --ring-rgb:70,8,14; --fb-a:#8e1f2c; --fb-b:#1f7a4d;
     --ink-2:#b9c6e4; --ink-3:#8fa0c6;
     --k:1; --p:0; --mx:0; --ground:calc(215px * var(--k));
     --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
@@ -21,12 +44,25 @@
     --sans:'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     color-scheme: dark;
   }
+  /* NEW YEAR look: navy paper, gold buttons (switched on by the script in the head) */
+  :root.theme-nye {
+    --bg:#050b1f; --bg-rgb:5,11,31; --sky-a:#17306b; --sky-b:#0a1840;
+    --paper-a:#2f56a8; --paper-b:#10265c; --paper-glow:246,215,139;
+    --btn-a:#ffe9aa; --btn-b:#d4a23a; --btn-text:#14244d; --btn-glow:246,215,139;
+    --ring-rgb:4,10,34; --fb-a:#2f56a8; --fb-b:#6a3a90;
+    --serif:'Playfair Display', Georgia, 'Times New Roman', serif;
+  }
+  /* Playfair is wider than Mountains of Christmas and "Calendar" is longer than "Advent": slightly smaller title */
+  :root.theme-nye .titlebox h1 { font-size: clamp(30px, 8.4vw, 46px); line-height: 1.06; }
+  @media (min-width: 760px) and (min-aspect-ratio: 5/4) { :root.theme-nye .titlebox h1 { font-size: clamp(38px, 3.9vw, 54px); } }
+  :root.theme-nye .house-sign { font-size: max(9px, calc(19 * var(--u))); line-height: 1.06; letter-spacing: -.01em; text-wrap: balance; }
+
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html, body { margin: 0; }
   html { overflow-x: hidden; overscroll-behavior-y: none; }
   body {
-    min-height: 100vh; min-height: 100dvh; background: #070f26; color: #fff;
+    min-height: 100vh; min-height: 100dvh; background: var(--bg); color: #fff;
     font-family: var(--sans); line-height: 1.4;
     overflow-x: hidden; max-width: 100%; -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
@@ -35,7 +71,13 @@
   .frame { -webkit-touch-callout: none; }
 
   .sky { position: fixed; inset: 0; z-index: 0; pointer-events: none;
-    background: radial-gradient(120% 80% at 50% 0%, #1f3f77 0%, #0e2147 45%, #070f26 100%); }
+    background: radial-gradient(120% 80% at 50% 0%, var(--sky-a) 0%, var(--sky-b) 45%, var(--bg) 100%); }
+  /* new year: the same navy plus a gold and purple glow on the horizon behind the scene */
+  :root.theme-nye .sky {
+    background:
+      radial-gradient(70% 20% at 50% calc(100% - var(--ground) + 14px), rgba(246,200,110,.18), transparent 100%),
+      radial-gradient(115% 42% at 50% calc(100% - var(--ground) + 10px), rgba(128,64,170,.42), rgba(70,50,140,.16) 55%, transparent 100%),
+      radial-gradient(120% 80% at 50% 0%, var(--sky-a) 0%, var(--sky-b) 45%, var(--bg) 100%); }
   .stars { position: fixed; left: 0; right: 0; top: -60px; bottom: -60px; z-index: 0; pointer-events: none; opacity: .8;
     transform: translateY(calc(var(--p) * -28px)); will-change: transform;
     background-image:
@@ -46,11 +88,22 @@
       radial-gradient(1px 1px at 20% 70%, #fff, transparent), radial-gradient(1px 1px at 75% 66%, #fff, transparent);
     animation: twinkleBg 4s ease-in-out infinite alternate; }
   @keyframes twinkleBg { from { opacity: .35 } to { opacity: .9 } }
+  .stars::after { content: ""; position: absolute; inset: 0; display: none; }
+  :root.theme-nye .stars::after { display: block; animation: twinkleBg 3.2s ease-in-out -1.6s infinite alternate;
+    background-image:
+      radial-gradient(1.5px 1.5px at 5% 30%, #ffe9a8, transparent), radial-gradient(1px 1px at 17% 55%, #fff, transparent),
+      radial-gradient(2px 2px at 33% 26%, #fff3c4, transparent), radial-gradient(1px 1px at 42% 62%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 55% 40%, #ffe9a8, transparent), radial-gradient(1px 1px at 70% 30%, #fff, transparent),
+      radial-gradient(2px 2px at 86% 36%, #fff3c4, transparent), radial-gradient(1px 1px at 95% 62%, #fff, transparent),
+      radial-gradient(1px 1px at 24% 14%, #fff, transparent), radial-gradient(1.5px 1.5px at 58% 6%, #ffe9a8, transparent),
+      radial-gradient(1px 1px at 74% 52%, #fff, transparent), radial-gradient(1.5px 1.5px at 38% 44%, #fff3c4, transparent),
+      radial-gradient(1px 1px at 3% 8%, #fff, transparent), radial-gradient(1px 1px at 66% 22%, #fff, transparent); }
+  @media (prefers-reduced-motion: reduce) { :root.theme-nye .stars::after { animation: none; } }
 
   .lights { position: fixed; top: 0; left: 0; right: 0; height: 60px; z-index: 4; pointer-events: none; overflow: hidden; }
   .lights svg { display: block; }
   .bulb { animation: glow 2s ease-in-out infinite; }
-  @keyframes glow { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+  @keyframes glow { 0%,100% { opacity: 1 } 50% { opacity: var(--glow-min, .35) } }
 
   #mute { position: fixed; top: calc(env(safe-area-inset-top) + 52px); right: 14px; z-index: 6;
     width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 50%;
@@ -129,8 +182,8 @@
     background:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M7 3l1.2 3.8L12 8l-3.8 1.2L7 13l-1.2-3.8L2 8l3.8-1.2z' fill='%23f6d78b' fill-opacity='.55'/%3E%3Ccircle cx='21' cy='21' r='1.6' fill='%23f6d78b' fill-opacity='.45'/%3E%3C/svg%3E") 0 0 / 28px 28px,
       linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,0) 38%, rgba(0,0,0,.2)),
-      linear-gradient(160deg, #d8343f, #a21c2b);
-    box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 60px rgba(216,52,63,.28), inset 0 0 0 1px rgba(255,255,255,.18); }
+      linear-gradient(160deg, var(--paper-a), var(--paper-b));
+    box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 60px rgba(var(--paper-glow),.28), inset 0 0 0 1px rgba(255,255,255,.18); }
   .wrap::before, .wrap::after { content: ""; position: absolute; pointer-events: none; z-index: 0;
     box-shadow: 0 0 6px rgba(0,0,0,.4); }
   .wrap::before { top: 0; bottom: 0; left: 50%; width: 30px; transform: translateX(-50%);
@@ -154,13 +207,13 @@
   /* the card is the "window" in the wrapping paper, with a thin gold trim. When the wrapping fades, the cover
      grows to fill the whole frame (negative margin = the paper border) and gets a soft shadow instead of the trim */
   .card { position: relative; z-index: 1; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: #111a33;
-    box-shadow: 0 0 0 2px rgba(246,215,139,.95), 0 0 0 3px rgba(70,8,14,.55), 0 5px 12px rgba(0,0,0,.4), inset 0 0 0 1px rgba(0,0,0,.25);
+    box-shadow: 0 0 0 2px rgba(246,215,139,.95), 0 0 0 3px rgba(var(--ring-rgb),.55), 0 5px 12px rgba(0,0,0,.4), inset 0 0 0 1px rgba(0,0,0,.25);
     transition: margin 1.1s var(--ease) .25s, border-radius 1.1s var(--ease) .25s, box-shadow 1.1s ease .25s; }
   .is-revealed .card { margin: -18px; border-radius: 26px;
-    box-shadow: 0 0 0 0 rgba(246,215,139,0), 0 0 0 0 rgba(70,8,14,0), 0 18px 50px rgba(0,0,0,.55), inset 0 0 0 1px rgba(0,0,0,.25); }
+    box-shadow: 0 0 0 0 rgba(246,215,139,0), 0 0 0 0 rgba(var(--ring-rgb),0), 0 18px 50px rgba(0,0,0,.55), inset 0 0 0 1px rgba(0,0,0,.25); }
   .card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
   .card .fallback { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
-    color: rgba(255,255,255,.85); background: linear-gradient(135deg, #8e1f2c, #1f7a4d); }
+    color: rgba(255,255,255,.85); background: linear-gradient(135deg, var(--fb-a), var(--fb-b)); }
   .card .fallback svg { width: 38%; height: auto; }
   .card.noimg img { display: none; }
   .card.noimg .fallback { display: flex; }
@@ -202,9 +255,9 @@
 
   #play { display: inline-flex; align-items: center; justify-content: center; gap: 10px;
     width: min(100%, 300px); min-height: 56px; margin-top: var(--s5); padding: 0 var(--s5); border-radius: 999px; text-decoration: none;
-    font-weight: 800; font-size: 18px; color: #fff; letter-spacing: .02em;
-    background: linear-gradient(180deg, #ef4b57, var(--red)); border: 2px solid var(--gold);
-    box-shadow: 0 6px 18px rgba(216,52,63,.5), inset 0 1px 0 rgba(255,255,255,.4); transition: transform .2s, filter .2s; }
+    font-weight: 800; font-size: 18px; color: var(--btn-text); letter-spacing: .02em;
+    background: linear-gradient(180deg, var(--btn-a), var(--btn-b)); border: 2px solid var(--gold);
+    box-shadow: 0 6px 18px rgba(var(--btn-glow),.5), inset 0 1px 0 rgba(255,255,255,.4); transition: transform .2s, filter .2s; }
   #play .ico { width: 22px; height: 22px; flex: none; }
   #play:active { transform: scale(.96); }
   @media (hover:hover) { #play:hover { transform: translateY(-2px); filter: brightness(1.07); } }
@@ -322,7 +375,7 @@
     background:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M7 3l1.2 3.8L12 8l-3.8 1.2L7 13l-1.2-3.8L2 8l3.8-1.2z' fill='%23f6d78b' fill-opacity='.55'/%3E%3Ccircle cx='21' cy='21' r='1.6' fill='%23f6d78b' fill-opacity='.45'/%3E%3C/svg%3E") 0 0 / calc(22 * var(--u)) calc(22 * var(--u)),
       linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,0) 38%, rgba(0,0,0,.2)),
-      linear-gradient(160deg, #d8343f, #a21c2b);
+      linear-gradient(160deg, var(--paper-a), var(--paper-b));
     box-shadow: 0 calc(6 * var(--u)) calc(12 * var(--u)) rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.18); }
   .grib { position: absolute; display: block; box-shadow: 0 0 3px rgba(0,0,0,.35); }
   .grib.v { top: 0; bottom: 0; left: 50%; width: 15%; transform: translateX(-50%);
@@ -347,8 +400,8 @@
   .fl-wrap { position: absolute; inset: 0;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M7 3l1.2 3.8L12 8l-3.8 1.2L7 13l-1.2-3.8L2 8l3.8-1.2z' fill='%23f6d78b' fill-opacity='.55'/%3E%3Ccircle cx='21' cy='21' r='1.6' fill='%23f6d78b' fill-opacity='.45'/%3E%3C/svg%3E") 0 0 / 28px 28px,
       linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,0) 38%, rgba(0,0,0,.2)),
-      linear-gradient(160deg, #d8343f, #a21c2b);
-    box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 60px rgba(216,52,63,.28), inset 0 0 0 1px rgba(255,255,255,.18); }
+      linear-gradient(160deg, var(--paper-a), var(--paper-b));
+    box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 60px rgba(var(--paper-glow),.28), inset 0 0 0 1px rgba(255,255,255,.18); }
   .fl-rv, .fl-rh { position: absolute; display: block; box-shadow: 0 0 6px rgba(0,0,0,.4); }
   .fl-rv { top: 0; bottom: 0; left: 50%; width: 30px; transform: translateX(-50%);
     background: linear-gradient(90deg, #98691a, #e9c566 20%, #fff1bd 50%, #e9c566 80%, #98691a); }
@@ -356,7 +409,7 @@
     background: linear-gradient(180deg, #98691a, #e9c566 20%, #fff1bd 50%, #e9c566 80%, #98691a); }
   .fl-card { position: absolute; overflow: hidden; background: #111a33 center / cover no-repeat; }
   .fl-card canvas { display: block; width: 100%; height: 100%; }
-  .fl-card.fl-fallback { background: linear-gradient(135deg, #8e1f2c, #1f7a4d); }
+  .fl-card.fl-fallback { background: linear-gradient(135deg, var(--fb-a), var(--fb-b)); }
   .fl-bow { position: absolute; left: 50%; height: auto; transform: translate(-50%, -62%); filter: drop-shadow(0 4px 4px rgba(0,0,0,.45)); }
   .gift.noanim { animation: none !important; }
 
@@ -384,7 +437,7 @@
     background: rgba(5,10,28,.8); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
   .sheet { margin: auto; width: min(100%, 360px); display: flex; flex-direction: column; align-items: center; text-align: center; }
   .sheet-cover { position: relative; flex: none; width: min(76vw, 320px, 42vh); aspect-ratio: 1; border-radius: 20px; overflow: hidden;
-    background: linear-gradient(135deg, #8e1f2c, #1f7a4d); box-shadow: 0 18px 50px rgba(0,0,0,.6), 0 0 0 1px rgba(246,215,139,.35); }
+    background: linear-gradient(135deg, var(--fb-a), var(--fb-b)); box-shadow: 0 18px 50px rgba(0,0,0,.6), 0 0 0 1px rgba(246,215,139,.35); }
   .sheet-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
   .sheet-cover img:not([src]) { display: none; }
   .sheet-fb { position: absolute; inset: 0; display: grid; place-items: center; font-size: 64px; color: rgba(255,255,255,.8); }
@@ -395,9 +448,9 @@
   .sheet-artist { margin-top: 6px; font-size: 17px; color: var(--gold); font-weight: 700; }
   .sheet-artist:empty { display: none; }
   .sheet-play { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: min(100%, 300px); min-height: 56px;
-    margin-top: 22px; padding: 0 24px; border-radius: 999px; text-decoration: none; font-weight: 800; font-size: 18px; color: #fff; letter-spacing: .02em;
-    background: linear-gradient(180deg, #ef4b57, var(--red)); border: 2px solid var(--gold);
-    box-shadow: 0 6px 18px rgba(216,52,63,.5), inset 0 1px 0 rgba(255,255,255,.4); transition: transform .2s, filter .2s; }
+    margin-top: 22px; padding: 0 24px; border-radius: 999px; text-decoration: none; font-weight: 800; font-size: 18px; color: var(--btn-text); letter-spacing: .02em;
+    background: linear-gradient(180deg, var(--btn-a), var(--btn-b)); border: 2px solid var(--gold);
+    box-shadow: 0 6px 18px rgba(var(--btn-glow),.5), inset 0 1px 0 rgba(255,255,255,.4); transition: transform .2s, filter .2s; }
   .sheet-play svg { width: 22px; height: 22px; flex: none; }
   .sheet-play:active { transform: scale(.96); }
   @media (hover:hover) { .sheet-play:hover { transform: translateY(-2px); filter: brightness(1.07); } }
@@ -420,7 +473,7 @@
 
   .jump-pill { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 64px); transform: translateX(-50%); z-index: 6;
     display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 999px; cursor: pointer;
-    border: 2px solid var(--gold); background: linear-gradient(180deg, #ef4b57, var(--red)); color: #fff;
+    border: 2px solid var(--gold); background: linear-gradient(180deg, var(--btn-a), var(--btn-b)); color: var(--btn-text);
     font: 800 14px var(--sans); letter-spacing: .02em; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
   .jump-pill:active { transform: translateX(-50%) scale(.96); }
   .jump-pill:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
@@ -439,7 +492,7 @@
   .scene { position: fixed; left: 0; right: 0; bottom: 0; height: var(--ground); z-index: 3;
     pointer-events: none; overflow: hidden; }
   .scenefade { position: absolute; inset: 0;
-    background: linear-gradient(to bottom, rgba(7,15,38,0), rgba(7,15,38,.97) calc(40px * var(--k)), #070f26 100%); }
+    background: linear-gradient(to bottom, rgba(var(--bg-rgb),0), rgba(var(--bg-rgb),.97) calc(40px * var(--k)), var(--bg) 100%); }
   .hill { position: absolute; left: 0; bottom: 0; width: 100%; height: calc(80px * var(--k)); display: block; }
 
   /* a sprite = a cropped part of a png. --h height, --cx offset from the centre, --rest height above the bottom,
@@ -514,23 +567,107 @@
     .wrap, .card { transition: none; }
   }
 
+  /* ---------- NEW YEAR: scene, lights, title shimmer ---------- */
+  :root.theme-nye { --glow-min: .55; }
+  :root.theme-nye .title-btn {
+    background-image: linear-gradient(110deg, transparent 38%, rgba(255,255,255,1) 50%, transparent 62%),
+                      linear-gradient(180deg, #fff6d6 0%, var(--gold) 55%, #d9a93f 100%);
+    background-size: 250% 100%, 100% 100%; background-repeat: no-repeat; background-position: 150% 0, 0 0;
+    -webkit-background-clip: text; background-clip: text;
+    animation: titleShine 5.5s ease-in-out infinite; }
+  @keyframes titleShine {
+    0%, 55% { background-position: 150% 0, 0 0 }
+    100%    { background-position: -50% 0, 0 0 } }
+  :root.theme-nye .title-btn.beat { animation: titleBeat 1.6s ease-in-out infinite; }
+  :root.theme-nye .title-btn.nope { animation: titleNope .4s ease; }
+  :root.theme-nye .title-btn.unlocked-pop { animation: titleUnlock 1.2s ease; }
+  @media (prefers-reduced-motion: reduce) {
+    :root.theme-nye .title-btn, :root.theme-nye .title-btn.beat,
+    :root.theme-nye .title-btn.nope, :root.theme-nye .title-btn.unlocked-pop { animation: none; } }
+  :root.theme-nye .snowman { font-size: calc(26px * var(--k));
+    filter: drop-shadow(0 0 7px rgba(246,215,139,.7)) drop-shadow(0 3px 3px rgba(0,0,0,.3)); }
+  :root.theme-nye .s-huts img { filter: saturate(.85) brightness(.95); }
+  :root.theme-nye .s-huts .in::after { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+    background: radial-gradient(65% 75% at 50% 88%, rgba(255,205,120,.3), transparent 72%); }
+  :root.theme-nye .s-trL img, :root.theme-nye .s-trR img { filter: saturate(.8) brightness(.9) hue-rotate(8deg); }
+
+  /* eyebrow ("Last song of 2026 · 8 of 100") is longer than "Today's song": balanced wrapping, tighter on small phones.
+     (moved here from the top so it comes AFTER the original .eyebrow rule) */
+  .eyebrow { text-wrap: balance; }
+  @media (max-width: 420px) { .eyebrow { letter-spacing: .1em; gap: var(--s2); } }
+
+  /* ---------- NEW YEAR: fireworks ---------- */
+  #fw { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; display: none; }
+  :root.theme-nye #fw { display: block; }
+  body.view-house #fw { z-index: 3; opacity: .85; }
+
+  /* ---------- NEW YEAR: the house ---------- */
+  :root.theme-nye .st-future { filter: saturate(.8) brightness(.8); }
+  :root.theme-nye .hrow:nth-child(odd) .slot:nth-of-type(even),
+  :root.theme-nye .hrow:nth-child(even) .slot:nth-of-type(odd) { --paper-a:#4b4fb8; --paper-b:#1b1d63; }
+  :root.theme-nye .gift-gold { --paper-a:#f8e19a; --paper-b:#b8862e;
+    filter: drop-shadow(0 0 calc(10 * var(--u)) rgba(246,215,139,.75)); }
+  :root.theme-nye .gift-gold.st-future { filter: saturate(.95) brightness(.88) drop-shadow(0 0 calc(8 * var(--u)) rgba(246,215,139,.6)); }
+  :root.theme-nye .gift-gold .grib.v { background: linear-gradient(90deg, #0b1840, #27408a 20%, #4a6ac0 50%, #27408a 80%, #0b1840); }
+  :root.theme-nye .gift-gold .grib.h { background: linear-gradient(180deg, #0b1840, #27408a 20%, #4a6ac0 50%, #27408a 80%, #0b1840); }
+  :root.theme-nye .gift-gold .gbow { filter: hue-rotate(185deg) brightness(.6) saturate(1.3) drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
+  :root.theme-nye .gift-gold .gtag { background: linear-gradient(180deg, #1b2f6b, #0b1840); color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 1px 3px rgba(0,0,0,.5); }
+  :root.theme-nye .gift-gold .gbox::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.8) 50%, transparent 65%);
+    background-size: 260% 100%; background-position: 160% 0; animation: giftShine 3.4s ease-in-out infinite; }
+  :root.theme-nye .gift-gold::after { content: "\2728"; position: absolute; right: -9%; top: -12%; pointer-events: none;
+    font-size: max(11px, calc(28 * var(--u))); line-height: 1; animation: giftTwinkle 1.9s ease-in-out infinite; }
+  @keyframes giftShine { 0%, 45% { background-position: 160% 0 } 100% { background-position: -60% 0 } }
+  @keyframes giftTwinkle { 0%, 100% { opacity: .35; transform: scale(.7) rotate(0) } 50% { opacity: 1; transform: scale(1.15) rotate(18deg) } }
+  :root.theme-nye .house-interior::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: rgba(12,26,76,.34); }
+  :root.theme-nye .house-interior::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse 70% 55% at 50% 56%, rgba(255,196,100,.3), rgba(255,196,100,0) 72%) 0 0 / 100% var(--rowh) repeat-y;
+    animation: roomGlow 5s ease-in-out infinite alternate; }
+  @keyframes roomGlow { from { opacity: .55 } to { opacity: 1 } }
+  .house-bokeh { display: none; }
+  :root.theme-nye .house-bokeh { display: block; position: absolute; z-index: 1; left: 23.4%; width: 53.2%; top: calc(300 * var(--u));
+    height: calc(var(--rows, 34) * var(--rowh)); overflow: hidden; pointer-events: none; }
+  :root.theme-nye .house-bokeh::before, :root.theme-nye .house-bokeh::after { content: ""; position: absolute; left: 0; right: 0; top: 0;
+    height: calc(100% + var(--rowh) * 3); background-size: 100% calc(var(--rowh) * 3); background-repeat: repeat-y; }
+  :root.theme-nye .house-bokeh::before { animation: bokehDrift 52s linear infinite;
+    background-image:
+      radial-gradient(circle calc(34 * var(--u)) at 14% 12%, rgba(255,214,130,.34), rgba(255,214,130,0)),
+      radial-gradient(circle calc(46 * var(--u)) at 72% 30%, rgba(255,240,200,.26), rgba(255,240,200,0)),
+      radial-gradient(circle calc(28 * var(--u)) at 38% 52%, rgba(160,190,255,.26), rgba(160,190,255,0)),
+      radial-gradient(circle calc(40 * var(--u)) at 86% 70%, rgba(255,214,130,.3), rgba(255,214,130,0)),
+      radial-gradient(circle calc(30 * var(--u)) at 24% 88%, rgba(255,240,200,.26), rgba(255,240,200,0)); }
+  :root.theme-nye .house-bokeh::after { animation: bokehDrift 80s linear infinite;
+    background-image:
+      radial-gradient(circle calc(52 * var(--u)) at 52% 8%, rgba(255,214,130,.2), rgba(255,214,130,0)),
+      radial-gradient(circle calc(26 * var(--u)) at 8% 44%, rgba(255,240,200,.28), rgba(255,240,200,0)),
+      radial-gradient(circle calc(44 * var(--u)) at 64% 66%, rgba(160,190,255,.2), rgba(160,190,255,0)),
+      radial-gradient(circle calc(32 * var(--u)) at 92% 92%, rgba(255,214,130,.26), rgba(255,214,130,0)); }
+  @keyframes bokehDrift { to { transform: translateY(calc(var(--rowh) * -3)); } }
+  @media (prefers-reduced-motion: reduce) {
+    :root.theme-nye .gift-gold .gbox::after, :root.theme-nye .gift-gold::after,
+    :root.theme-nye .house-interior::after, :root.theme-nye .house-bokeh::before, :root.theme-nye .house-bokeh::after { animation: none; }
+  }
+
+  /* the champagne that fills the gift (new year reveal): a canvas inside the card window */
+  .champ { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; display: block; }
 </style>
 </head>
 <body>
 
 <div class="sky"></div>
 <div class="stars"></div>
+<canvas id="fw" aria-hidden="true"></canvas>
 <div class="lights" id="lights" aria-hidden="true"></div>
 <button id="mute" type="button" aria-label="Mute sound"></button>
 <button id="revealBtn" class="revealbtn" type="button">Reveal today's song without scratching</button>
-<noscript><p>This little advent calendar needs JavaScript to work.</p></noscript>
+<noscript><p>This little song calendar needs JavaScript to work.</p></noscript>
 
 <main>
   <div class="stage">
     <header class="head">
       <div class="eyebrow" id="eyebrow"></div>
       <div class="titlebox">
-        <h1><button type="button" class="title-btn" id="titleBtn" aria-disabled="true">Katarina's<br>Music Advent</button></h1>
+        <h1><button type="button" class="title-btn" id="titleBtn" aria-disabled="true">Katarina's<br>Music Calendar</button></h1>
       </div>
       <div class="date" id="dateLabel"></div>
       <div class="progress" id="progress" role="progressbar" aria-label="Songs opened so far" aria-valuemin="0"><i></i></div>
@@ -633,7 +770,7 @@
 </svg>
 
 <!-- THE HOUSE: all 100 gifts on shelves. The title sign on the roof is the way back to the scratch card. -->
-<section class="house-view" id="houseView" hidden aria-label="The advent house">
+<section class="house-view" id="houseView" hidden aria-label="The song house">
   <div class="house" id="house">
     <div class="hframe" aria-hidden="true">
       <img class="hf-top" src="villa-top.webp?v=2" alt="" width="1152" height="411" decoding="async">
@@ -641,9 +778,10 @@
       <img class="hf-bottom" src="villa-bottom.webp" alt="" width="1152" height="306" decoding="async">
     </div>
     <div class="house-interior" aria-hidden="true"></div>
+    <div class="house-bokeh" aria-hidden="true"></div>
     <canvas class="smoke" id="smoke" aria-hidden="true"></canvas>
     <div class="house-gifts" id="houseGifts"></div>
-    <h1 class="house-h1"><button type="button" class="house-sign" id="houseSign" aria-label="Katarina's Music Advent. Back to today's song">Katarina's<br>Music Advent</button></h1>
+    <h1 class="house-h1"><button type="button" class="house-sign" id="houseSign" aria-label="Katarina's Music Calendar. Back to today's song">Katarina's<br>Music Calendar</button></h1>
   </div>
 </section>
 <button id="jumpToday" class="jump-pill" type="button" hidden></button>
@@ -731,6 +869,20 @@ const PREVIEW_DELAY    = 0.9;   // seconds to wait after the reveal jingle
 const PREVIEW_FADE_IN  = 1.2;   // seconds of fade-in
 const PREVIEW_FADE_OUT = 2.2;   // seconds of fade-out
 
+// New year look: the reveal plays a real recording (champagne pop, pour and fizz), saved next to index.html.
+// All CHAMP_ times are SECONDS IN THE MP3 (measured from its waveform: pop at 0.3 s, pouring about 1.2 to 3.4 s, fizz until about 6.5 s).
+// While you hear the pour, the gift (the window with the album cover) fills up with champagne. Then it fades away and the song fades in.
+// If the picture and the sound are a little off, only change the numbers below.
+const CHAMP_ON        = true;                                  // false = no champagne at all (just confetti)
+const CHAMP_FILE      = "Champagne Sound Effect (Popping).mp3"; // tip: rename the file to champagne.mp3 and put that name here
+const CHAMP_VOLUME    = 0.9;
+const CHAMP_POP_AT    = 0.30;   // the bang. The file starts a split second before it, so the pop hits the moment the card opens
+const CHAMP_FILL_FROM = 1.2;    // the pouring starts: the gift begins to fill
+const CHAMP_FILL_TO   = 3.4;    // the glass is full: the gift is full
+const CHAMP_FADE_FROM = 4.0;    // the champagne starts to fade away
+const CHAMP_FADE_TO   = 5.0;    // ... and is gone
+const CHAMP_SONG_AT   = 4.2;    // the song starts to fade in (the champagne sound fades out under it)
+
 // In the house: a piece of the song plays when she opens a cover (own length and fades, softer than on the scratch page)
 const SHEET_PREVIEW_ON      = true;
 const SHEET_PREVIEW_SECONDS = 14;    // length of the piece, including both fades (a preview is 30 s long, so max about 28)
@@ -739,7 +891,7 @@ const SHEET_FADE_IN         = 3.5;   // seconds of fade-in (a soft curve: it sta
 const SHEET_FADE_OUT        = 4.5;   // seconds of fade-out at the end of the piece
 const SHEET_CLOSE_FADE      = 1.0;   // when she closes the sheet, the music dies away over this many seconds
 
-// The title "Katarina's Music Advent" beats like a heart after the first scratch, until she has clicked it once.
+// The title "Katarina's Music Calendar" beats like a heart after the first scratch, until she has clicked it once.
 // true = it keeps beating every time she is back on the scratch page
 const TITLE_BEAT_ALWAYS = false;
 
@@ -772,6 +924,19 @@ const SAYINGS = [
 ];
 // Days that always get a certain saying. The number is the day (0 = the first day), the value is the position in SAYINGS.
 const SAYINGS_FIXED = { 0: 0 };
+// New year look: these replace SAYINGS (same format). ?say=0, ?say=1 ... forces one.
+const SAYINGS_NYE = [
+  { weight: 30, parts: ["Happy New Purr!"] },
+  { weight: 25, parts: ["New year, same nine lives."] },
+  { weight: 20, parts: ["My resolution:", "more naps."] },
+  { weight: 15, parts: ["Fireworks? I'll watch from the couch."] },
+  { weight: 10, parts: ["Paws up for the new year!"] }
+];
+// Days that always get a certain saying. The key is month * 100 + day, so 31 Dec = 1131 and 1 Jan = 1.
+const SAYINGS_NYE_DAY = {
+  1131: { parts: ["Last song of the year!", "Don't tell the fireworks where I'm hiding."] },
+  1:    { parts: ["Happy New Purr!", "First song of the new year, let's go."] }
+};
 // The choice per day is fixed, so a refresh the same day shows the same saying.
 // Test: add ?say=0 or ?say=1 to the link to force a saying.
 
@@ -807,13 +972,17 @@ const songs = SPOTIFY_IDS.map(id => ({ id, link: "https://song.link/s/" + id }))
 const NOTES = {
   1: "One of Simon's top songs of 2026",
   // 2: "Another note for day 2.",
+  8: "The last song of 2026. Thank you for a year full of music! 🥂",     // 31 Dec (placeholder text, make it yours)
+  9: "The first song of 2027. Cheers to the year ahead! 🎆",             // 1 Jan (placeholder text, make it yours)
 };
 const DEFAULT_NOTE = "A little song for today. Turn it up! 🎶";
+const DEFAULT_NOTE_NYE = "A little song for today. Turn it up and raise a glass! 🥂";
 const START = { y: 2026, m: 11, d: 24 };   // 21 December 2026 (month is 0-based)
 
 // ---------- 1b. SCENE SIZE, PARALLAX, ZOOM LIMIT ----------
 const $ = id => document.getElementById(id);
 const rootEl = document.documentElement;
+const NYE = rootEl.classList.contains("theme-nye");   // true = new year look
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function setScale() {                       // --k scales the whole scene to the screen
@@ -905,7 +1074,7 @@ function clockCheck() {                      // called every second by tick(), a
   const n = getNow(), p = phaseOf(n);
   if (p !== phase) { const from = phase; phase = p; onPhaseChange(from, p); }
   if (!midnightFired && ymd(n) !== dayAtLoad) { midnightFired = true; onMidnight(); }
-  if (dbg) dbg.textContent = "phase " + phase + " | view " + (document.body.dataset.view || "card") + " | start " + (startInHouse ? "house" : "card") + " | " + n.toTimeString().slice(0, 8);
+  if (dbg) dbg.textContent = (NYE ? "nye" : "xmas") + " | phase " + phase + " | view " + (document.body.dataset.view || "card") + " | start " + (startInHouse ? "house" : "card") + " | " + n.toTimeString().slice(0, 8);
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) clockCheck(); });
 
@@ -1047,6 +1216,7 @@ async function loadBytes(u) {
   } catch (e) { /* no CORS: path B is used */ }
 }
 function decodePreview() {
+  decodeChamp();
   if (!pvBytes || pvBuffer || pvDecoding || !actx) return;
   pvDecoding = true;
   const ok = b => { pvBuffer = b; pvDecoding = false; };
@@ -1094,10 +1264,10 @@ function playElement(delay) {
     }, 50);
   }, delay * 1000);
 }
-function playPreview(replay) {
+function playPreview(replay, delayOverride) {
   if (!PREVIEW_ON) return;
   stopPreview(false);
-  const delay = replay ? 0.05 : PREVIEW_DELAY;
+  const delay = delayOverride != null ? delayOverride : replay ? 0.05 : PREVIEW_DELAY;
   if (pvBuffer && actx && master) { pv.pause(); playBuffer(delay); return; }
   if (pvUrl) playElement(delay);
 }
@@ -1119,12 +1289,16 @@ if (locked) {
   $("mysterySub").textContent = "Come back on " + fmt(startDate, { day: "numeric", month: "long" });
   $("dateLabel").textContent = "The first song opens on " + fmt(startDate, { day: "numeric", month: "long" });
 } else {
-  $("eyebrow").textContent = "Today's song · " + (index + 1) + " of " + songs.length;
+  const shownDate = new Date(START.y, START.m, START.d + days), md = shownDate.getMonth() * 100 + shownDate.getDate();
+  const eve = md === 1131, day1 = md === 1;             // 31 Dec and 1 Jan
+  $("eyebrow").textContent = (eve ? "Last song of " + shownDate.getFullYear() : day1 ? "First song of " + shownDate.getFullYear() : "Today's song")
+    + " · " + (index + 1) + " of " + songs.length;
   $("progress").setAttribute("aria-valuemax", songs.length); $("progress").setAttribute("aria-valuenow", index + 1);
   requestAnimationFrame(() => requestAnimationFrame(() => $("progress").style.setProperty("--pct", ((index + 1) / songs.length * 100) + "%")));
-  $("dateLabel").textContent = fmt(new Date(START.y, START.m, START.d + days), { weekday: "long", day: "numeric", month: "long" });
+  $("dateLabel").textContent = fmt(shownDate, { weekday: "long", day: "numeric", month: "long" })
+    + (eve ? " · New Year's Eve" : day1 ? " · New Year's Day" : "");
   $("play").href = song.link;
-  $("note").textContent = NOTES[index + 1] || DEFAULT_NOTE;
+  $("note").textContent = NOTES[index + 1] || (NYE ? DEFAULT_NOTE_NYE : DEFAULT_NOTE);
   $("cover").onerror = () => $("card").classList.add("noimg");
   $("cover").onload = () => $("frameWrap").style.setProperty("--cover", "url(" + JSON.stringify($("cover").currentSrc || $("cover").src) + ")");
   $("title").textContent = "…";
@@ -1161,23 +1335,27 @@ tick(); setInterval(tick, 1000);
 
 // ---------- 4. CHRISTMAS LIGHTS ----------
 function buildLights() {
-  const W = innerWidth, n = Math.max(8, Math.round(W / 40)), step = W / n;
-  const colors = ["#ff4d5a", "#ffd24d", "#4dd2ff", "#6dff8a", "#ff8ad8"];
+  const W = innerWidth, n = Math.max(8, Math.round(W / (NYE ? 28 : 40))), step = W / n;
+  const colors = NYE ? ["#fff3cf", "#ffd98a", "#ffffff", "#ffc864", "#fff0bd"]            // fairy lights: warm white and gold
+                     : ["#ff4d5a", "#ffd24d", "#4dd2ff", "#6dff8a", "#ff8ad8"];
+  const wire = NYE ? "#9a7a32" : "#1b1b1b", wireW = NYE ? 1.5 : 2, cap = NYE ? "#6b5420" : "#222";
+  const gr = NYE ? 12 : 16, rx = NYE ? 3.8 : 5.5, ry = NYE ? 5.4 : 7.5, cw = NYE ? 4 : 5;
   let svg = `<svg width="${W}" height="60" viewBox="0 0 ${W} 60" aria-hidden="true"><defs>`;
   colors.forEach((c, i) => { svg += `<radialGradient id="lg${i}"><stop offset="0" stop-color="${c}" stop-opacity=".8"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`; });
   svg += `</defs><path d="M0 4`;
   for (let i = 0; i < n; i++) svg += ` Q ${(i + .5) * step} 24 ${(i + 1) * step} 4`;
-  svg += `" fill="none" stroke="#1b1b1b" stroke-width="2"/>`;
+  svg += `" fill="none" stroke="${wire}" stroke-width="${wireW}"/>`;
   for (let i = 0; i < n; i++) {
     const x = (i + .5) * step, ci = i % colors.length, c = colors[ci];
     svg += `<g class="bulb" style="animation-delay:${(i % 5) * -.45}s;animation-duration:${1.6 + (i % 3) * .5}s">
-      <circle cx="${x}" cy="23" r="16" fill="url(#lg${ci})"/>
-      <rect x="${x - 2.5}" y="11" width="5" height="6" rx="1" fill="#222"/>
-      <ellipse cx="${x}" cy="23" rx="5.5" ry="7.5" fill="${c}"/></g>`;
+      <circle cx="${x}" cy="23" r="${gr}" fill="url(#lg${ci})"/>
+      <rect x="${x - cw / 2}" y="11" width="${cw}" height="6" rx="1" fill="${cap}"/>
+      <ellipse cx="${x}" cy="23" rx="${rx}" ry="${ry}" fill="${c}"/></g>`;
   }
   $("lights").innerHTML = svg + "</svg>";
 }
 buildLights();
+if (NYE) { const sm = document.querySelector(".snowman"); if (sm) sm.textContent = "🥂"; }
 // rebuild when the width changes (rotate / resize), not when the phone's address bar moves
 let lightsW = innerWidth, lightsT;
 addEventListener("resize", () => { clearTimeout(lightsT); lightsT = setTimeout(() => { if (innerWidth !== lightsW) { lightsW = innerWidth; buildLights(); } }, 150); });
@@ -1328,6 +1506,92 @@ function bell(freq, when, dur, vol) {
     o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .05);
   });
 }
+// ---- NEW YEAR SOUNDS: small synthesized helpers (glass clink for chimes, noise for fireworks), they go through the mute button ----
+function noiseHit(t, dur, type, freq, q, vol, attack, dest) {
+  const sr = actx.createBufferSource(); sr.buffer = noiseBuf; sr.loop = true;
+  const f = actx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + (attack || 0.005));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  sr.connect(f); f.connect(g); g.connect(dest || master);
+  sr.start(t, Math.random()); sr.stop(t + dur + 0.05);
+}
+function glassClink(freq, when, vol) {                           // glass: a few inharmonic partials with a short ring
+  const t = actx.currentTime + when;
+  [[1, 1, 1.4], [2.32, .55, .9], [4.25, .3, .55], [6.6, .15, .3]].forEach(([m, v, d]) => {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = "sine"; o.frequency.value = freq * m;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + d + 0.05);
+  });
+  noiseHit(t, 0.015, "highpass", 6000, 0.7, vol * .6, 0.001);
+}
+
+// ---- THE CHAMPAGNE MP3 (new year reveal) ----
+// Played with Web Audio (goes through the mute button, can start at any point). If the browser cannot fetch the file that way
+// (for example when index.html is opened straight from a folder), a normal audio element is used instead.
+// The file is started at CHAMP_POP_AT minus 0.05 s, so the pop lands at the very moment the card opens.
+const CHAMP_URL = encodeURI(CHAMP_FILE);
+const champ0 = Math.max(0, CHAMP_POP_AT - 0.05);
+let champBytes = null, champBuf = null, champDecoding = false, champEl = null, champSrc = null, champGain = null, champTimer = 0, champFadeI = 0, champT0 = 0;
+async function loadChamp() {
+  if (!NYE || !CHAMP_ON) return;
+  try {
+    const r = await fetch(CHAMP_URL);
+    if (!r.ok) return;
+    champBytes = await r.arrayBuffer();
+    decodeChamp();
+  } catch (e) { /* no fetch possible: the audio element is used */ }
+}
+function decodeChamp() {
+  if (!champBytes || champBuf || champDecoding || !actx) return;
+  champDecoding = true;
+  const ok = b => { champBuf = b; champDecoding = false; };
+  const no = () => { champDecoding = false; champBytes = null; };
+  try { const p = actx.decodeAudioData(champBytes.slice(0), ok, no); if (p && p.then) p.then(ok, no); } catch (e) { no(); }
+}
+function stopChamp(fade) {
+  clearTimeout(champTimer); clearInterval(champFadeI);
+  const f = fade || 0.05;
+  if (champSrc) {
+    const sc = champSrc, g = champGain; champSrc = null; champGain = null;
+    try { const t = actx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + f); sc.stop(t + f + 0.05); }
+    catch (e) { try { sc.stop(); } catch (e2) {} }
+  }
+  if (champEl) champEl.pause();
+}
+function playChamp(elapsed) {                                    // elapsed = seconds since the card opened (when the sound had to wait for a tap)
+  if (!NYE || !CHAMP_ON) return;
+  const off = champ0 + (elapsed || 0), fadeLen = 1.8;
+  stopChamp(0.02);
+  if (champBuf && actx && master) {
+    if (off >= champBuf.duration) return;
+    const t0 = actx.currentTime + 0.02, g = actx.createGain(), tf = t0 + Math.max(0, CHAMP_SONG_AT - off);
+    g.gain.setValueAtTime(CHAMP_VOLUME, t0);
+    g.gain.setValueAtTime(CHAMP_VOLUME, tf);
+    g.gain.linearRampToValueAtTime(0, tf + fadeLen);              // the song comes in, the champagne sound goes out
+    const sc = actx.createBufferSource(); sc.buffer = champBuf;
+    sc.connect(g); g.connect(master);
+    sc.start(t0, off);
+    champSrc = sc; champGain = g;
+  } else {
+    const a = champEl || (champEl = new Audio(CHAMP_URL));
+    a.setAttribute("playsinline", ""); a.loop = false; a.muted = muted; a.volume = CHAMP_VOLUME;
+    try { a.currentTime = off; } catch (e) {}
+    const p = a.play(); if (p && p.catch) p.catch(function () {});
+    champTimer = setTimeout(function () {
+      const t1 = performance.now();
+      champFadeI = setInterval(function () {
+        const k = (performance.now() - t1) / (fadeLen * 1000);
+        if (k >= 1) { clearInterval(champFadeI); a.pause(); return; }
+        a.volume = Math.max(0, CHAMP_VOLUME * (1 - k));
+      }, 40);
+    }, Math.max(0, CHAMP_SONG_AT - off) * 1000);
+  }
+}
+document.addEventListener("visibilitychange", function () { if (document.hidden) stopChamp(0.1); });
+loadChamp();
 function sleighBells(when) {
   const t = actx.currentTime + when;
   for (let i = 0; i < 7; i++) {
@@ -1354,7 +1618,8 @@ $("mute").addEventListener("click", () => {
   if (master) master.gain.setTargetAtTime(muted ? 0 : 1, actx.currentTime, 0.02);
   if (!pvPrimed || pvLive) pv.muted = muted;
   if (typeof spEl !== "undefined" && spEl) spEl.muted = muted;
-  if (!muted && actx) bell(1318, 0, 1, 0.12);
+  if (champEl) champEl.muted = muted;
+  if (!muted && actx) { if (NYE) glassClink(2637, 0, .1); else bell(1318, 0, 1, 0.12); }
 });
 
 // ---------- 5b. iPHONE AUDIO UNLOCK ----------
@@ -1371,7 +1636,13 @@ function unlockAudio() {
   decodePreview();                               // prepare the preview (Web Audio)
   primePreview();                                // prepare the preview (audio element, fallback)
 }
-function playRevealSound() { jingle(); playPreview(false); }
+function playRevealSound() {
+  if (NYE && CHAMP_ON) {                                         // champagne pop + pour, then the song fades in
+    const el = champT0 ? (performance.now() - champT0) / 1000 : 0;   // > 0 when the sound had to wait for a tap
+    playChamp(el);
+    playPreview(false, Math.max(0.05, CHAMP_SONG_AT - champ0 - el));
+  } else { jingle(); playPreview(false); }
+}
 function onTap() {
   unlockedOnce = true;
   unlockAudio();
@@ -1386,7 +1657,8 @@ let FW = 0, FH = 0, flakes = [], bits = [];
 function newFlake(rand) {
   const r = Math.random() * 2.6 + 0.8;
   return { x: Math.random() * FW, y: rand ? Math.random() * FH : -10, r, vy: 0.35 + r * 0.28,
-           ph: Math.random() * 6.28, sw: 0.3 + Math.random() * 0.8, a: 0.45 + Math.random() * 0.5 };
+           ph: Math.random() * 6.28, sw: 0.3 + Math.random() * 0.8, a: 0.45 + Math.random() * 0.5,
+           gold: NYE && Math.random() < .14 };                 // new year: some flakes are twinkling gold stars
 }
 function sizeFx() {
   const d = Math.min(devicePixelRatio || 1, 2), oldW = FW;
@@ -1400,19 +1672,32 @@ function sizeFx() {
 }
 sizeFx(); addEventListener("resize", sizeFx);
 
-const CONF = ["#ff4d5a", "#ffd24d", "#4dd2ff", "#6dff8a", "#ff8ad8", "#ffffff"];
+const CONF = NYE ? ["#ffd86b", "#f6e7b8", "#c7a455", "#e8ecf5", "#ffffff", "#b9c0d0", "#8fa6e8"]   // gold, champagne, silver, a touch of blue
+                 : ["#ff4d5a", "#ffd24d", "#4dd2ff", "#6dff8a", "#ff8ad8", "#ffffff"];
+function starPath(c, x, y, r, pts, inner) {              // outline of a star (call fill() afterwards)
+  c.beginPath();
+  for (let i = 0; i < pts * 2; i++) {
+    const a = Math.PI * i / pts - Math.PI / 2, rr = i % 2 ? r * inner : r;
+    c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  c.closePath();
+}
+function confettiShape() {                               // new year: 30% stars, 20% dots, 50% bits of paper
+  const r = Math.random();
+  return NYE ? (r < .3 ? "s" : r < .5 ? "c" : "r") : (r < .35 ? "c" : "r");
+}
 function burst(x, y, n) {
   for (let i = 0; i < n; i++) {
     const a = -Math.PI / 2 + (Math.random() - .5) * Math.PI * 1.4, sp = 4 + Math.random() * 10;
     bits.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 0.24, life: 1,
       decay: 0.007 + Math.random() * 0.008, size: 4 + Math.random() * 6,
       c: Math.random() < .25 ? "#ffd86b" : CONF[Math.floor(Math.random() * CONF.length)],
-      shape: Math.random() < .35 ? "c" : "r", rot: Math.random() * 6, vr: (Math.random() - .5) * .4 });
+      shape: confettiShape(), rot: Math.random() * 6, vr: (Math.random() - .5) * .4 });
   }
 }
 function fleck(x, y) {
   for (let i = 0; i < 2; i++) bits.push({ x, y, vx: (Math.random() - .5) * 3, vy: -Math.random() * 2, g: 0.18,
-    life: 1, decay: 0.03, size: 2 + Math.random() * 3, c: Math.random() < .5 ? "#e4e8f1" : "#b9c0d0", shape: "r", rot: Math.random() * 6, vr: .3 });
+    life: 1, decay: 0.03, size: 2 + Math.random() * 3, c: NYE ? (Math.random() < .5 ? "#f6e7b8" : "#c7a455") : (Math.random() < .5 ? "#e4e8f1" : "#b9c0d0"), shape: "r", rot: Math.random() * 6, vr: .3 });
 }
 
 let wind = 0;
@@ -1426,6 +1711,12 @@ function loop() {
     if (f.y > FH + 10) Object.assign(f, newFlake(false));
     if (f.x > FW + 10) f.x = -10;
     if (f.x < -10) f.x = FW + 10;
+    if (f.gold) {
+      fctx.globalAlpha = f.a * (.6 + .4 * Math.sin(Date.now() / 260 + f.ph * 5));   // twinkle
+      fctx.fillStyle = "#ffe08a"; starPath(fctx, f.x, f.y, f.r * 1.8, 4, .28); fctx.fill();
+      fctx.fillStyle = "#fff";
+      continue;
+    }
     fctx.globalAlpha = f.a;
     fctx.beginPath(); fctx.arc(f.x, f.y, f.r, 0, 6.283); fctx.fill();
   }
@@ -1436,6 +1727,7 @@ function loop() {
     fctx.globalAlpha = Math.min(1, b.life * 1.5);
     fctx.fillStyle = b.c;
     if (b.shape === "c") { fctx.beginPath(); fctx.arc(b.x, b.y, b.size / 2, 0, 6.283); fctx.fill(); }
+    else if (b.shape === "s") { fctx.save(); fctx.translate(b.x, b.y); fctx.rotate(b.rot); starPath(fctx, 0, 0, b.size * .9, 5, .45); fctx.fill(); fctx.restore(); }
     else { fctx.save(); fctx.translate(b.x, b.y); fctx.rotate(b.rot); fctx.fillRect(-b.size / 2, -b.size / 4, b.size, b.size / 2); fctx.restore(); }
   }
   fctx.globalAlpha = 1; fctx.fillStyle = "#fff";
@@ -1457,7 +1749,7 @@ const titleBtn = $("titleBtn");
 function paintTitle() {
   titleBtn.classList.toggle("on", houseUnlocked);
   titleBtn.setAttribute("aria-disabled", houseUnlocked ? "false" : "true");
-  titleBtn.setAttribute("aria-label", houseUnlocked ? "Katarina's Music Advent. Open the advent house" : "Katarina's Music Advent");
+  titleBtn.setAttribute("aria-label", houseUnlocked ? "Katarina's Music Calendar. Open the song house" : "Katarina's Music Calendar");
 }
 paintTitle();
 
@@ -1499,37 +1791,80 @@ let revealed = false, drawing = false, last = null, lastT = 0, lastCheck = 0, pr
 
 function drawFoil() {
   const W = canvas.width, H = canvas.height, u = W / 360;
+  const rnd = Math.random;
   const g = ctx.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, "#d4d9e3"); g.addColorStop(.25, "#f6f8fc"); g.addColorStop(.5, "#aab1c1");
-  g.addColorStop(.75, "#eef1f7"); g.addColorStop(1, "#9ba3b5");
+  if (NYE) {                                         // champagne gold
+    g.addColorStop(0, "#e8d49a"); g.addColorStop(.22, "#fff4cf"); g.addColorStop(.45, "#c7a455");
+    g.addColorStop(.7, "#f6e7b8"); g.addColorStop(1, "#a9843a");
+  } else {                                           // christmas: silver
+    g.addColorStop(0, "#d4d9e3"); g.addColorStop(.25, "#f6f8fc"); g.addColorStop(.5, "#aab1c1");
+    g.addColorStop(.75, "#eef1f7"); g.addColorStop(1, "#9ba3b5");
+  }
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
 
-  // candy-cane stripes
-  ctx.save(); ctx.globalAlpha = .13; ctx.strokeStyle = "#d8343f"; ctx.lineWidth = 16 * u;
-  for (let x = -H; x < W + H; x += 44 * u) { ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x + H, 0); ctx.stroke(); }
-  ctx.restore();
+  if (NYE) {
+    // holographic sheen: soft pastel bands across the gold
+    const h = ctx.createLinearGradient(W, 0, 0, H);
+    h.addColorStop(0, "rgba(255,170,220,0)");   h.addColorStop(.2, "rgba(255,170,220,.22)");
+    h.addColorStop(.4, "rgba(150,220,255,.22)"); h.addColorStop(.6, "rgba(190,160,255,.2)");
+    h.addColorStop(.8, "rgba(255,240,170,.2)");  h.addColorStop(1, "rgba(255,240,170,0)");
+    ctx.fillStyle = h; ctx.fillRect(0, 0, W, H);
+    // art deco diamond lattice (thin navy lines)
+    ctx.save(); ctx.globalAlpha = .16; ctx.strokeStyle = "#14244d"; ctx.lineWidth = 1.4 * u;
+    for (let x = -H; x < W + H; x += 30 * u) {
+      ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x + H, 0); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + H, H); ctx.stroke();
+    }
+    ctx.restore();
+  } else {
+    // candy-cane stripes
+    ctx.save(); ctx.globalAlpha = .13; ctx.strokeStyle = "#d8343f"; ctx.lineWidth = 16 * u;
+    for (let x = -H; x < W + H; x += 44 * u) { ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x + H, 0); ctx.stroke(); }
+    ctx.restore();
+  }
 
   // glitter
   for (let i = 0; i < 1400; i++) {
-    ctx.fillStyle = Math.random() < .5 ? "rgba(255,255,255,.7)" : "rgba(90,100,125,.35)";
-    const s = (Math.random() * 1.8 + .6) * u;
-    ctx.fillRect(Math.random() * W, Math.random() * H, s, s);
+    ctx.fillStyle = rnd() < .5 ? "rgba(255,255,255,.7)" : (NYE ? "rgba(120,85,20,.35)" : "rgba(90,100,125,.35)");
+    const s = (rnd() * 1.8 + .6) * u;
+    ctx.fillRect(rnd() * W, rnd() * H, s, s);
   }
-  // snowflakes
-  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "rgba(255,255,255,.55)";
-  for (let i = 0; i < 16; i++) { ctx.font = `${(14 + Math.random() * 16) * u}px sans-serif`; ctx.fillText("❄", Math.random() * W, Math.random() * H); }
+
+  // sparkles (new year) or snowflakes (christmas)
+  if (NYE) {
+    ctx.save(); ctx.globalAlpha = .8;
+    for (let i = 0; i < 14; i++) { ctx.font = `${(14 + rnd() * 14) * u}px sans-serif`; ctx.fillText("\u2728", rnd() * W, rnd() * H); }
+    ctx.restore();
+  } else {
+    ctx.fillStyle = "rgba(255,255,255,.55)";
+    for (let i = 0; i < 16; i++) { ctx.font = `${(14 + rnd() * 16) * u}px sans-serif`; ctx.fillText("❄", rnd() * W, rnd() * H); }
+  }
 
   // inner border
-  ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 3 * u; ctx.setLineDash([10 * u, 8 * u]);
-  ctx.strokeRect(14 * u, 14 * u, W - 28 * u, H - 28 * u); ctx.setLineDash([]);
+  if (NYE) {                                         // a double frame: solid navy line + a dashed one inside
+    ctx.strokeStyle = "rgba(20,36,77,.65)"; ctx.lineWidth = 2.5 * u;
+    ctx.strokeRect(12 * u, 12 * u, W - 24 * u, H - 24 * u);
+    ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 2 * u; ctx.setLineDash([10 * u, 8 * u]);
+    ctx.strokeRect(19 * u, 19 * u, W - 38 * u, H - 38 * u); ctx.setLineDash([]);
+  } else {
+    ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 3 * u; ctx.setLineDash([10 * u, 8 * u]);
+    ctx.strokeRect(14 * u, 14 * u, W - 28 * u, H - 28 * u); ctx.setLineDash([]);
+  }
 
   // label
-  ctx.font = `${70 * u}px sans-serif`; ctx.fillStyle = "#000"; ctx.fillText(locked ? "🔒" : "🎁", W / 2, H * .36);
-  ctx.font = `700 ${34 * u}px 'Mountains of Christmas', cursive`;
-  const line1 = locked ? "Opens soon" : "Scratch to open", line2 = locked ? "Opens on " + fmt(startDate, { day: "numeric", month: "long" }) : "Today's song is hiding here";
+  ctx.font = `${70 * u}px sans-serif`; ctx.fillStyle = "#000";
+  ctx.fillText(locked ? "🔒" : (NYE ? "🥂" : "🎁"), W / 2, H * .36);
+  const fam = NYE ? "'Playfair Display', Georgia, serif" : "'Mountains of Christmas', cursive";
+  ctx.font = `700 ${(NYE ? 31 : 34) * u}px ${fam}`;
+  const fd = new Date(START.y, START.m, START.d + days), fmd = fd.getMonth() * 100 + fd.getDate();
+  const special = fmd === 1131 ? "The last song of " + fd.getFullYear() + " is hiding here"
+                : fmd === 1 ? "The first song of " + fd.getFullYear() + " is hiding here" : "Today's song is hiding here";
+  const line1 = locked ? "Opens soon" : "Scratch to open";
+  const line2 = locked ? "Opens on " + fmt(startDate, { day: "numeric", month: "long" }) : special;
   ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fillText(line1, W / 2 + 1.5 * u, H * .56 + 1.5 * u);
-  ctx.fillStyle = "#3f485e"; ctx.fillText(line1, W / 2, H * .56);
-  ctx.font = `700 ${15 * u}px Nunito, sans-serif`; ctx.fillStyle = "#4d566b"; ctx.fillText(line2, W / 2, H * .66);
+  ctx.fillStyle = NYE ? "#14244d" : "#3f485e"; ctx.fillText(line1, W / 2, H * .56);
+  ctx.font = `700 ${15 * u}px Nunito, sans-serif`; ctx.fillStyle = NYE ? "#2a3a66" : "#4d566b"; ctx.fillText(line2, W / 2, H * .66);
 }
 function setupCanvas() {
   const r = card.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2.5);
@@ -1618,6 +1953,8 @@ function reveal(silent) {
     $("frame").classList.add("pop");
     const r = card.getBoundingClientRect();
     burst(r.left + r.width / 2, r.top + r.height / 2, reduce ? 40 : 170);
+    fwSalvo(3);                                                  // new year: three rockets (does nothing in the christmas look)
+    champT0 = performance.now(); champFill();                    // new year: the gift fills with champagne (the sound follows right below)
     initAudio();
     if (actx && actx.state === "running") playRevealSound();   // audio is open: jingle + preview with fades
     else pendingSound = true;                                  // iPhone still waiting for a tap: play when the finger lifts
@@ -1644,8 +1981,91 @@ if (alreadyRevealed && !locked) {
     }
   };
   if (locked) $("hint").style.display = "none";
-  const fontsReady = document.fonts ? Promise.race([document.fonts.load("700 20px 'Mountains of Christmas'"), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
+  const foilFont = NYE ? "'Playfair Display'" : "'Mountains of Christmas'";
+  const fontsReady = document.fonts ? Promise.race([document.fonts.load("700 20px " + foilFont), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
   fontsReady.then(begin);
+}
+
+// ---------- 7b. THE GIFT FILLS WITH CHAMPAGNE (new year reveal) ----------
+// A canvas inside the card window (so inside the gift). A flash at the pop, then a golden liquid with a wavy surface rises while the
+// pour is heard (CHAMP_FILL_FROM to CHAMP_FILL_TO), bubbles rise through it and foam sits on top. Then it fades away. No reduced motion: skipped.
+let champRun = false;
+function champDraw(x, w, h, t, tA, tB, st) {
+  const dt = st.t == null ? 0 : Math.max(0, Math.min(0.05, t - st.t)); st.t = t;
+  const sc = w / 330, TAU = 6.283;
+  x.clearRect(0, 0, w, h);
+  if (t > 0.05 && t < 0.55) {                                      // the pop: a warm flash
+    const k = 1 - (t - 0.05) / 0.5;
+    x.fillStyle = "rgba(255,244,200," + (0.5 * k).toFixed(3) + ")"; x.fillRect(0, 0, w, h);
+  }
+  if (t < tA) return;
+  const p = Math.max(0, Math.min(1, (t - tA) / (tB - tA))), e = p * p * (3 - 2 * p);
+  const lvl = Math.min(1.06, e * 1.06 + (p > 0 && p < 1 ? Math.sin(t * 13) * 0.012 : 0));
+  const base = h * (1 - lvl), amp = (2 + 5 * (1 - e)) * sc;
+  const surf = function (px) { return base + Math.sin(px / w * 9.4 + t * 3.2) * amp + Math.sin(px / w * 17 - t * 4.6) * amp * 0.45; };
+  // the liquid
+  x.beginPath(); x.moveTo(0, surf(0));
+  for (let px = 6; px <= w + 6; px += 6) x.lineTo(px, surf(px));
+  x.lineTo(w, h); x.lineTo(0, h); x.closePath();
+  const g = x.createLinearGradient(0, Math.max(0, base - amp), 0, h);
+  g.addColorStop(0, "rgba(255,240,175,.55)"); g.addColorStop(0.5, "rgba(240,196,84,.62)"); g.addColorStop(1, "rgba(214,150,40,.72)");
+  x.fillStyle = g; x.fill();
+  if (base > -amp * 2) {                                           // bright edge on the surface
+    x.beginPath(); x.moveTo(0, surf(0));
+    for (let px = 6; px <= w + 6; px += 6) x.lineTo(px, surf(px));
+    x.strokeStyle = "rgba(255,252,225,.8)"; x.lineWidth = 2 * sc; x.stroke();
+  }
+  // bubbles
+  if (lvl > 0.03) {
+    st.carry = (st.carry || 0) + (e < 1 ? 70 : 50) * (w / 330) * dt;
+    while (st.carry >= 1 && st.bub.length < 150) {
+      st.carry -= 1;
+      const r = (1 + Math.pow(Math.random(), 2) * 4) * sc;
+      st.bub.push({ x: Math.random() * w, y: h + r, r: r, vy: (40 + Math.random() * 70 + r * 8) * (h / 330), ph: Math.random() * TAU, sw: 6 + Math.random() * 14 });
+    }
+    if (st.carry > 3) st.carry = 0;
+  }
+  if (p < 1 && base > 0 && st.foam.length < 70 && Math.random() < dt * 40) st.foam.push({ x: Math.random() * w, r: (1.5 + Math.random() * 2.5) * sc, life: 1 });   // foam rides the rising surface
+  for (let i = st.bub.length - 1; i >= 0; i--) {
+    const b = st.bub[i];
+    b.y -= b.vy * dt; b.x += Math.sin(t * 5 + b.ph) * b.sw * dt;
+    if (b.y < surf(b.x)) {                                          // it reaches the top: a bit of foam
+      if (st.foam.length < 70 && base > 0) st.foam.push({ x: b.x, r: b.r * 1.1, life: 1 });
+      st.bub.splice(i, 1); continue;
+    }
+    x.beginPath(); x.arc(b.x, b.y, b.r, 0, TAU);
+    x.fillStyle = "rgba(255,255,255,.16)"; x.fill();
+    x.strokeStyle = "rgba(255,255,255,.7)"; x.lineWidth = Math.max(0.8, sc * 0.9); x.stroke();
+    if (b.r > 2 * sc) { x.beginPath(); x.arc(b.x - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.28, 0, TAU); x.fillStyle = "rgba(255,255,255,.9)"; x.fill(); }
+  }
+  for (let i = st.foam.length - 1; i >= 0; i--) {                   // foam rides on the waves
+    const f = st.foam[i]; f.life -= dt * 0.8;
+    if (f.life <= 0) { st.foam.splice(i, 1); continue; }
+    x.beginPath(); x.arc(f.x, surf(f.x) - f.r * 0.3, f.r, 0, TAU);
+    x.fillStyle = "rgba(255,255,255," + (0.8 * f.life).toFixed(3) + ")"; x.fill();
+  }
+}
+function champFill() {
+  if (!NYE || !CHAMP_ON || reduce || champRun) return;
+  champRun = true;
+  const cv = document.createElement("canvas");
+  cv.className = "champ"; cv.setAttribute("aria-hidden", "true");
+  card.appendChild(cv);
+  const x = cv.getContext("2d"), st = { bub: [], foam: [], t: null, carry: 0 };
+  const tA = CHAMP_FILL_FROM - champ0, tB = CHAMP_FILL_TO - champ0, tC = CHAMP_FADE_FROM - champ0, tD = CHAMP_FADE_TO - champ0;
+  const T0 = performance.now();
+  function frame(now) {
+    const t = (performance.now() - T0) / 1000;
+    if (t >= tD) { champRun = false; cv.remove(); return; }
+    const d = Math.min(devicePixelRatio || 1, 2), w = card.clientWidth, h = card.clientHeight;
+    if (w < 10 || h < 10) { requestAnimationFrame(frame); return; }
+    if (cv.width !== Math.round(w * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+    x.setTransform(d, 0, 0, d, 0, 0);
+    champDraw(x, w, h, t, tA, tB, st);
+    cv.style.opacity = t < tC ? 1 : Math.max(0, 1 - (t - tC) / (tD - tC));
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
 }
 
 // ---------- 8. PONGO'S SPEECH BUBBLES ----------
@@ -1711,14 +2131,19 @@ function dayHash(n) {
   return x % 100;
 }
 function pickSaying() {
+  const pool = NYE ? SAYINGS_NYE : SAYINGS;
   const forced = params.get("say");
-  if (forced !== null && SAYINGS[parseInt(forced, 10)]) return SAYINGS[parseInt(forced, 10)];
-  if (SAYINGS_FIXED[days] != null && SAYINGS[SAYINGS_FIXED[days]]) return SAYINGS[SAYINGS_FIXED[days]];
-  const total = SAYINGS.reduce((s, x) => s + x.weight, 0);
+  if (forced !== null && pool[parseInt(forced, 10)]) return pool[parseInt(forced, 10)];
+  if (NYE) {                                                    // 31 Dec and 1 Jan have their own lines
+    const sd = new Date(START.y, START.m, START.d + days), md = sd.getMonth() * 100 + sd.getDate();
+    if (SAYINGS_NYE_DAY[md]) return SAYINGS_NYE_DAY[md];
+  }
+  if (SAYINGS_FIXED[days] != null && pool[SAYINGS_FIXED[days]]) return pool[SAYINGS_FIXED[days]];
+  const total = pool.reduce((s, x) => s + x.weight, 0);
   const r = dayHash(days) / 100 * total;
   let sum = 0;
-  for (const s of SAYINGS) { sum += s.weight; if (r < sum) return s; }
-  return SAYINGS[0];
+  for (const s of pool) { sum += s.weight; if (r < sum) return s; }
+  return pool[0];
 }
 function sayAfterReveal() { say(pickSaying().parts, true); }
 
@@ -1740,9 +2165,15 @@ function giftState(i) {
   if (i === days) return phase === "tuck" && seenToday ? "past" : "today";   // from 23:30: opened = its album cover, still wrapped = stays a gift
   return "future";
 }
+function giftSpecial(d) {                                       // "nye" = 31 Dec, "ny" = 1 Jan (only in the new year look)
+  if (!NYE) return "";
+  const m = d.getMonth(), n = d.getDate();
+  return m === 11 && n === 31 ? "nye" : m === 0 && n === 1 ? "ny" : "";
+}
 function giftHTML(i) {
   const d = giftDate(i), st = giftState(i), n = i + 1;
-  const tag = '<span class="gtag" aria-hidden="true">' + d.getDate() + " " + shortMonth(d) + "</span>";
+  const sp = giftSpecial(d);
+  const tag = '<span class="gtag" aria-hidden="true">' + (sp === "nye" ? "NYE" : sp === "ny" ? d.getFullYear() : d.getDate() + " " + shortMonth(d)) + "</span>";
   if (st === "past") {                                         // a day that has passed is no longer a gift: it is the album cover
     const cu = coverUrl[i] || (coverUrl[i] = coverFromCache(songs[i].id) || (i === days ? ($("cover").getAttribute("src") || "") : ""));
     return '<button type="button" class="gift st-past" data-i="' + i + '" aria-label="Song ' + n + ", " + longDay(d) + '. Show the song">'
@@ -1750,7 +2181,7 @@ function giftHTML(i) {
       + tag + "</button>";
   }
   const label = st === "future" ? "Song " + n + ", opens on " + longDay(d) : "Song " + n + ", today. Back to the scratch card";
-  return '<button type="button" class="gift st-' + st + '" data-i="' + i + '" aria-label="' + label + '">'
+  return '<button type="button" class="gift st-' + st + (sp ? " gift-gold" : "") + '" data-i="' + i + '" aria-label="' + label + '">'
     + '<span class="gbox"><i class="grib v"></i><i class="grib h"></i></span>'
     + '<svg class="gbow" viewBox="0 0 160 100" aria-hidden="true"><use href="#miniBow"/></svg>'
     + tag + "</button>";
@@ -1846,13 +2277,16 @@ function sparkle(x, y, n) {
   }
 }
 function chime() {                                      // soft bell (the mute button is respected: bell() goes through master)
-  try { initAudio(); if (actx && actx.state === "running") { bell(1568, 0, 1.1, .09); bell(2093, .09, 1.3, .07); bell(2637, .18, 1.4, .05); } } catch (e) {}
+  try { initAudio(); if (actx && actx.state === "running") {
+    if (NYE) { glassClink(2637, 0, .1); glassClink(3322, .1, .07); }
+    else { bell(1568, 0, 1.1, .09); bell(2093, .09, 1.3, .07); bell(2637, .18, 1.4, .05); } } } catch (e) {}
 }
 
 // the two looks of the flier: "big" = the present on the card page, "mini" = the little gift on the shelf (all in flier pixels)
 function flierStates(W, rev) {
-  const ring1 = "0 0 0 2px rgba(246,215,139,.95)", ring2 = "0 0 0 3px rgba(70,8,14,.55)";
-  const off1 = "0 0 0 0 rgba(246,215,139,0)", off2 = "0 0 0 0 rgba(70,8,14,0)";
+  const rr = getComputedStyle(rootEl).getPropertyValue("--ring-rgb").trim() || "70,8,14";
+  const ring1 = "0 0 0 2px rgba(246,215,139,.95)", ring2 = "0 0 0 3px rgba(" + rr + ",.55)";
+  const off1 = "0 0 0 0 rgba(246,215,139,0)", off2 = "0 0 0 0 rgba(" + rr + ",0)";
   return {
     big: { wrapO: rev ? 0 : 1, inset: rev ? 0 : 18, rad: rev ? 26 : 14, cardO: 1,
       shadow: rev ? ["0 18px 50px rgba(0,0,0,.55)", off1, off2] : ["0 5px 12px rgba(0,0,0,.4)", ring1, ring2],
@@ -1945,7 +2379,7 @@ function endEnter(run, source, g) {
   if (source === "title") { try { houseSign.focus({ preventScroll: true }); } catch (e) {} }
   houseBusy = false;
   smokeKick();
-  if (source === "tuck") { if (seenToday) toast("Tucked in for the night. A new gift appears at midnight"); else tuckNudge(); }
+  if (source === "tuck") { if (seenToday) toast(tuckMsg()); else tuckNudge(); }
   if (refreshPending) { refreshPending = false; refreshHouse(); }
 }
 function endLeave(run, source, g) {
@@ -2303,6 +2737,7 @@ const smokeCv = $("smoke"), smokeCtx = smokeCv ? smokeCv.getContext("2d") : null
 const SMOKE_CHIMNEYS = [{ x: 277, t: 0 }, { x: 873, t: 0.35 }];   // centre of the chimney caps (villa pixels)
 const SMOKE_Y0 = 86, SMOKE_TOP = 110;                            // where a puff starts (just inside the cap) and how far the canvas reaches above the roof
 let smokeParts = [], smokeRunning = false, smokeVisible = false, smokeLast = 0, smokeClock = 0, smokeBuf = 0, smokeStopT = 0, smokeSprites = null;
+let smokeSparks = [], smokeSparkT = 0;                          // new year: gold sparks from the chimneys
 
 function smokeMakeSprites() {                                    // a few little painted-looking puffs: soft blobs plus a fine speckle
   const out = [];
@@ -2314,7 +2749,8 @@ function smokeMakeSprites() {                                    // a few little
     for (let i = 0; i < 7; i++) {
       const a = rnd() * 6.283, d = rnd() * S * 0.2, bx = S / 2 + Math.cos(a) * d, by = S / 2 + Math.sin(a) * d, r = S * (0.2 + rnd() * 0.14);
       const g = x.createRadialGradient(bx, by, 0, bx, by, r);
-      g.addColorStop(0, "rgba(222,229,246,.62)"); g.addColorStop(.6, "rgba(206,214,236,.3)"); g.addColorStop(1, "rgba(200,209,232,0)");
+      const sc = NYE ? ["248,232,198", "236,216,178", "230,210,170"] : ["222,229,246", "206,214,236", "200,209,232"];   // champagne smoke in the new year look
+      g.addColorStop(0, "rgba(" + sc[0] + ",.62)"); g.addColorStop(.6, "rgba(" + sc[1] + ",.3)"); g.addColorStop(1, "rgba(" + sc[2] + ",0)");
       x.fillStyle = g; x.beginPath(); x.arc(bx, by, r, 0, 6.283); x.fill();
     }
     x.globalCompositeOperation = "destination-out";               // the painted, stippled look
@@ -2328,8 +2764,23 @@ function smokeSpawn(c) {
     r0: 9 + Math.random() * 4, r1: 38 + Math.random() * 14, ph: Math.random() * 6.283, sw: 3 + Math.random() * 4, wob: .5 + Math.random() * .5,
     rot: Math.random() * 6.283, vr: (Math.random() - .5) * .35, sp: (Math.random() * 3) | 0, a: .72 + Math.random() * .2 });
 }
+function smokeSparksStep(dt) {                                  // little gold sparks shoot up from a chimney, arc over and fade (villa pixels)
+  smokeSparkT -= dt;
+  if (smokeSparkT <= 0) {
+    smokeSparkT = 0.1 + Math.random() * 0.3;
+    const c = SMOKE_CHIMNEYS[(Math.random() * SMOKE_CHIMNEYS.length) | 0], n = 1 + ((Math.random() * 3) | 0);
+    for (let i = 0; i < n; i++) smokeSparks.push({ x: c.x + (Math.random() - .5) * 8, y: SMOKE_Y0, vx: (Math.random() - .3) * 28 + 6, vy: -(60 + Math.random() * 55),
+      age: 0, life: 1.1 + Math.random() * .9, r: 1.6 + Math.random() * 2, c: Math.random() < .7 ? "#ffd86b" : "#fff3c4" });
+  }
+  for (let i = smokeSparks.length - 1; i >= 0; i--) {
+    const q = smokeSparks[i]; q.age += dt;
+    if (q.age >= q.life) { smokeSparks.splice(i, 1); continue; }
+    q.vy += 95 * dt; q.vx += 8 * dt; q.x += q.vx * dt; q.y += q.vy * dt;
+  }
+}
 function smokeStep(dt) {
   smokeClock += dt;
+  if (NYE) smokeSparksStep(dt);
   const wind = 9 + 5 * Math.sin(smokeClock * 0.35);
   SMOKE_CHIMNEYS.forEach(function (c) { c.t -= dt; if (c.t <= 0) { smokeSpawn(c); c.t = (0.5 + Math.random() * 0.35) / Math.max(.2, SMOKE_DENSITY); } });
   for (let i = smokeParts.length - 1; i >= 0; i--) {
@@ -2356,6 +2807,15 @@ function smokeDraw() {
     const r = (p.r0 + (p.r1 - p.r0) * Math.sqrt(k)) * s;
     x.save(); x.globalAlpha = alpha; x.translate(p.x * s, (p.y + SMOKE_TOP) * s); x.rotate(p.rot);
     x.drawImage(smokeSprites[p.sp], -r, -r, r * 2, r * 2); x.restore();
+  }
+  if (smokeSparks.length) {
+    x.save(); x.globalCompositeOperation = "lighter";
+    for (let i = 0; i < smokeSparks.length; i++) {
+      const q = smokeSparks[i], a = (1 - q.age / q.life) * (.65 + .35 * Math.sin(q.age * 28 + i));
+      x.globalAlpha = Math.max(0, a); x.fillStyle = q.c;
+      x.beginPath(); x.arc(q.x * s, (q.y + SMOKE_TOP) * s, q.r * s, 0, 6.283); x.fill();
+    }
+    x.restore();
   }
 }
 function smokeWarm() { for (let i = 0; i < 75; i++) smokeStep(0.1); }   // start with smoke already in the air, not an empty sky
@@ -2390,9 +2850,14 @@ if (smokeCv) {
 // While she is scratching, the move waits until she lets go. A tab nobody is looking at moves without animation.
 // Opening the page after 23:30 simply starts in the house (see the time engine). Test with ?time=23:29:50
 var tuckTimer = 0, tuckPopPending = false;
+function tuckMsg() {                                            // the toast after today's gift is tucked in
+  if (!NYE) return "Tucked in for the night. A new gift appears at midnight";
+  const d = giftDate(days);
+  return d.getMonth() === 11 && d.getDate() === 31 ? "Tucked in. See you in the new year! 🥂" : "Tucked in for the night. A new song appears at midnight";
+}
 function tuckNudge() {                                  // a gentle reminder, only while today's gift is still wrapped
   if (locked || phase !== "tuck" || seenToday) return;
-  toast("Today's gift is still wrapped. Open it before midnight!");
+  toast(NYE ? "Today's gift is still wrapped. Open it before the clock strikes twelve! 🥂" : "Today's gift is still wrapped. Open it before midnight!");
 }
 function tuckIn() {
   if (locked) return;
@@ -2414,7 +2879,7 @@ function popToday() {                                   // the gift on the shelf
   const b = tl.getBoundingClientRect();
   if (canAnimate && !reduce) { try { tl.animate([{ transform: "scale(1.22)" }, { transform: "scale(1)" }], { duration: 520, easing: "cubic-bezier(.2,1.6,.4,1)" }); } catch (e) {} }
   if (b.bottom > 0 && b.top < innerHeight) { sparkle(b.left + b.width / 2, b.top + b.height / 2, reduce ? 10 : 30); chime(); }
-  toast("Tucked in for the night. A new gift appears at midnight");
+  toast(tuckMsg());
 }
 
 houseGifts.addEventListener("click", function (e) {
@@ -2422,7 +2887,8 @@ houseGifts.addEventListener("click", function (e) {
   if (!g || houseBusy) return;
   const i = parseInt(g.dataset.i, 10), st = giftState(i);
   if (st === "today") { leaveHouse("gift"); return; }
-  if (st === "future") { wiggle(g); toast("Opens on " + longDay(giftDate(i))); return; }
+  if (st === "future") { wiggle(g); const sp = giftSpecial(giftDate(i));
+    toast("Opens on " + longDay(giftDate(i)) + (sp === "nye" ? ". Save it for New Year's Eve 🥂" : sp === "ny" ? ". The first song of the new year 🎆" : "")); return; }
   if (typeof openGiftSheet === "function") openGiftSheet(i, g);          // step 5
   else toast(longDay(giftDate(i)) + " \u00b7 song " + (i + 1) + " is collected");
 });
@@ -2435,6 +2901,197 @@ addEventListener("resize", function () { if (houseOpen) onHouseScroll(); });
 const openHouseAtStart = startInHouse && (viewParam === "house" || !locked);
 if (houseUnlocked) prefetchHouse();
 if (openHouseAtStart) { enterHouse("start"); setTimeout(tuckNudge, 1400); }
+
+// ---------- 9f. FIREWORKS (new year look) ----------
+// A rocket with a spark trail rises from behind the snow hills, slows down, then explodes in one of six bursts.
+// Normal days: one rocket every 6 to 13 s. 31 Dec and 1 Jan: one every 1 to 2 s, sometimes two.
+// Test links: ?fw=big (big show any day), ?fw=low (quiet show any day), ?fw=0 (off). Reduced motion: no fireworks.
+const FW_MODE = params.get("fw");
+const FW_ON = NYE && !reduce && FW_MODE !== "0" && !!$("fw");
+const FW_BIG = FW_MODE === "big" || (FW_MODE !== "low" && (function () {
+  const d = new Date(START.y, START.m, START.d + days);
+  return (d.getMonth() === 11 && d.getDate() === 31) || (d.getMonth() === 0 && d.getDate() === 1);
+})());
+const FW_QUIET_EVERY = [6, 13];      // seconds between rockets on a normal day
+const FW_BIG_EVERY   = [0.8, 2.4];   // seconds between rockets on 31 Dec / 1 Jan
+const FW_GRAVITY     = 70;           // how fast the sparks fall
+const fwCv = $("fw"), fwx = fwCv ? fwCv.getContext("2d") : null;
+const fwHooks = { launch: null, burst: null };   // the firework sounds (9g) plug in here
+let fwW = 0, fwH = 0, fwD = 1, fwRockets = [], fwParts = [], fwFlashes = [], fwRun = false, fwLast = 0, fwNext = 2.5, fwBoost = 0;
+
+const FW_PAL = [["#ffd86b", "#fff3c4"], ["#f6e7b8", "#ffffff"], ["#ffb347", "#ffe08a"], ["#e8ecf5", "#b9c0d0"],   // gold, champagne, amber, silver
+                ["#ff9fd0", "#ffe0f0"], ["#8fd3ff", "#e0f4ff"], ["#b9a2ff", "#efe6ff"]];                          // pink, ice blue, lilac
+const FW_KINDS = ["peony", "peony", "peony", "ring", "ring", "willow", "willow", "crackle", "crackle", "double", "heart"];
+const fwR = (a, b) => a + Math.random() * (b - a);
+const fwPal = () => FW_PAL[Math.random() < .65 ? (Math.random() * 4) | 0 : 4 + ((Math.random() * 3) | 0)];   // mostly gold and silver
+const fwKind = () => FW_KINDS[(Math.random() * FW_KINDS.length) | 0];
+
+function fwSize() {
+  if (!fwCv) return;
+  fwD = Math.min(devicePixelRatio || 1, 1.5);
+  fwW = innerWidth; fwH = innerHeight;
+  fwCv.width = Math.round(fwW * fwD); fwCv.height = Math.round(fwH * fwD);
+}
+function fwLaunch(o) {
+  if (!FW_ON || !fwW) return;
+  o = o || {};
+  const k = parseFloat(rootEl.style.getPropertyValue("--k")) || 1;
+  const y0 = fwH - 18 * k;                                     // starts behind the front snow hill
+  const ty = fwH * fwR(.12, .42), x0 = o.x != null ? o.x : fwW * fwR(.08, .92);
+  fwRockets.push({ x0: x0, x: x0, y: y0, y0: y0, ty: ty, t: 0, dur: fwR(1.0, 1.5) * (.6 + (y0 - ty) / fwH * .7),
+    drift: fwR(-40, 40), ph: Math.random() * 6.283, kind: o.kind || fwKind(), pal: o.pal || fwPal(), sparkT: 0, trail: [] });
+  if (fwHooks.launch) { try { fwHooks.launch(x0 / fwW); } catch (e) {} }
+  fwKick();
+}
+function fwAdd(x, y, vx, vy, c, o) {
+  if (fwParts.length > 1400) return;
+  fwParts.push(Object.assign({ x: x, y: y, vx: vx, vy: vy, c: c, life: 1, decay: .6, size: 1.6, drag: 1.8, grav: FW_GRAVITY, streak: .045, tw: 0 }, o));
+}
+function fwExplode(r) {
+  const x = r.x, y = r.y, pal = r.pal, kind = r.kind, TAU = 6.283;
+  const R = Math.min(fwW, fwH * .85) * fwR(.24, .36);          // how far the burst reaches (px)
+  fwFlashes.push({ x: x, y: y, life: 1 });
+  const peony = (n, rad, p0, p1) => { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = rad * 1.8 * fwR(.7, 1);
+    fwAdd(x, y, Math.cos(a) * v, Math.sin(a) * v, Math.random() < .6 ? p0 : p1, { decay: fwR(.55, .8) }); } };
+  const ring = (n, rad, c) => { const tilt = Math.random() * 3.14, sq = fwR(.35, 1), ct = Math.cos(tilt), st = Math.sin(tilt);
+    for (let i = 0; i < n; i++) { const a = i / n * TAU, ux = Math.cos(a) * rad * 1.8, uy = Math.sin(a) * rad * 1.8 * sq;
+      fwAdd(x, y, ux * ct - uy * st, ux * st + uy * ct, c, { decay: .7, size: 1.9 }); } };
+  if (kind === "peony") peony(85, R, pal[0], pal[1]);
+  else if (kind === "ring") ring(60, R, pal[0]);
+  else if (kind === "willow") {                                 // slow, heavy, drooping gold
+    for (let i = 0; i < 70; i++) { const a = Math.random() * TAU, v = R * 1.3 * fwR(.5, 1);
+      fwAdd(x, y, Math.cos(a) * v, Math.sin(a) * v, Math.random() < .7 ? "#ffd86b" : pal[0], { decay: fwR(.26, .34), drag: 1.1, grav: 62, streak: .09, size: 1.8 }); }
+  }
+  else if (kind === "crackle") {                                // flickering white and gold
+    for (let i = 0; i < 75; i++) { const a = Math.random() * TAU, v = R * 1.8 * fwR(.6, 1);
+      fwAdd(x, y, Math.cos(a) * v, Math.sin(a) * v, Math.random() < .5 ? "#ffffff" : pal[0], { decay: fwR(.5, .75), tw: 1, size: 1.4 }); }
+  }
+  else if (kind === "double") { const p2 = fwPal(); ring(40, R * .55, p2[0]); peony(70, R, pal[0], pal[1]); }
+  else if (kind === "heart") {
+    const n = 56, sc = R * 1.8 / 17;
+    for (let i = 0; i < n; i++) { const t = i / n * TAU, hx = 16 * Math.pow(Math.sin(t), 3),
+      hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      fwAdd(x, y, hx * sc, hy * sc, pal[0], { decay: .75, grav: 25, size: 1.9 }); }
+  }
+  for (let i = 0; i < 10; i++) { const a = Math.random() * TAU, v = fwR(20, 70);        // a little white core
+    fwAdd(x, y, Math.cos(a) * v, Math.sin(a) * v, "#ffffff", { decay: 1.6, size: 1.6 }); }
+  if (fwHooks.burst) { try { fwHooks.burst(x / fwW, kind); } catch (e) {} }
+}
+function fwStep(dt) {
+  fwNext -= dt;
+  if (fwNext <= 0) {
+    const big = FW_BIG || fwBoost > 0, span = big ? FW_BIG_EVERY : FW_QUIET_EVERY;
+    fwNext = fwR(span[0], span[1]);
+    fwLaunch();
+    if (big && Math.random() < .35) setTimeout(fwLaunch, 250 + Math.random() * 400);
+  }
+  if (fwBoost > 0) fwBoost -= dt;
+  for (let i = fwRockets.length - 1; i >= 0; i--) {
+    const r = fwRockets[i];
+    r.t += dt / r.dur;
+    const e = 1 - Math.pow(1 - Math.min(1, r.t), 2.2);          // fast at the start, slow near the top
+    r.y = r.y0 + (r.ty - r.y0) * e;
+    r.x = r.x0 + r.drift * e + Math.sin(r.t * 14 + r.ph) * 1.2;
+    r.trail.push({ x: r.x, y: r.y }); if (r.trail.length > 14) r.trail.shift();
+    r.sparkT -= dt;
+    while (r.sparkT <= 0) {                                      // sparks fall off the tail
+      r.sparkT += .012;
+      fwAdd(r.x + (Math.random() - .5) * 2, r.y, (Math.random() - .5) * 22, 20 + Math.random() * 40, Math.random() < .6 ? "#ffd86b" : "#fff3c4",
+        { decay: fwR(1.6, 2.8), size: fwR(1, 2), drag: .9, grav: 30, streak: .03 });
+    }
+    if (r.t >= 1) { fwRockets.splice(i, 1); fwExplode(r); }
+  }
+  for (let i = fwParts.length - 1; i >= 0; i--) {
+    const p = fwParts[i], f = Math.exp(-p.drag * dt);
+    p.vx *= f; p.vy = p.vy * f + p.grav * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.life -= p.decay * dt;
+    if (p.life <= 0 || p.y > fwH + 20) fwParts.splice(i, 1);
+  }
+  for (let i = fwFlashes.length - 1; i >= 0; i--) { fwFlashes[i].life -= dt * 4; if (fwFlashes[i].life <= 0) fwFlashes.splice(i, 1); }
+}
+function fwDraw() {
+  fwx.setTransform(fwD, 0, 0, fwD, 0, 0);
+  fwx.clearRect(0, 0, fwW, fwH);
+  if (!fwRockets.length && !fwParts.length && !fwFlashes.length) return;
+  fwx.globalCompositeOperation = "lighter"; fwx.lineCap = "round";
+  for (const f of fwFlashes) {                                   // the glow in the sky at the moment of the burst
+    const rad = 90 + (1 - f.life) * 120, g = fwx.createRadialGradient(f.x, f.y, 0, f.x, f.y, rad);
+    g.addColorStop(0, "rgba(255,236,180," + (f.life * .35) + ")"); g.addColorStop(1, "rgba(255,200,100,0)");
+    fwx.globalAlpha = 1; fwx.fillStyle = g; fwx.fillRect(f.x - rad, f.y - rad, rad * 2, rad * 2);
+  }
+  for (const r of fwRockets) {                                   // the rising trail
+    const n = r.trail.length;
+    for (let j = 1; j < n; j++) {
+      fwx.globalAlpha = j / n * .85; fwx.strokeStyle = "#ffd86b"; fwx.lineWidth = 1 + j / n * 1.8;
+      fwx.beginPath(); fwx.moveTo(r.trail[j - 1].x, r.trail[j - 1].y); fwx.lineTo(r.trail[j].x, r.trail[j].y); fwx.stroke();
+    }
+    fwx.globalAlpha = 1; fwx.fillStyle = "#fff6d6"; fwx.beginPath(); fwx.arc(r.x, r.y, 2.2, 0, 6.283); fwx.fill();
+  }
+  for (const p of fwParts) {
+    let a = Math.min(1, p.life * 1.6);
+    if (p.tw && Math.random() < .5) a *= .25;                    // crackle: flickers
+    fwx.globalAlpha = a; fwx.strokeStyle = p.c; fwx.lineWidth = p.size;
+    fwx.beginPath(); fwx.moveTo(p.x - p.vx * p.streak, p.y - p.vy * p.streak); fwx.lineTo(p.x, p.y); fwx.stroke();
+  }
+  fwx.globalAlpha = 1; fwx.globalCompositeOperation = "source-over";
+}
+function fwFrame(now) {
+  if (!FW_ON || document.hidden) { fwRun = false; return; }
+  const dt = Math.min(.05, (now - fwLast) / 1000 || .016); fwLast = now;
+  fwStep(dt); fwDraw();
+  requestAnimationFrame(fwFrame);
+}
+function fwKick() { if (fwRun || !FW_ON || document.hidden) return; fwRun = true; fwLast = performance.now(); requestAnimationFrame(fwFrame); }
+function fwSalvo(n) {                                            // a row of rockets next to each other
+  if (!FW_ON) return;
+  for (let i = 0; i < n; i++) setTimeout(function () { fwLaunch({ x: fwW * (i + .5 + (Math.random() - .5) * .5) / n }); }, i * 280 + Math.random() * 150);
+}
+function fwShow(seconds) { if (!FW_ON) return; fwBoost = seconds; fwNext = 0; fwKick(); }
+
+if (FW_ON) {
+  fwSize(); addEventListener("resize", fwSize);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) fwKick(); });
+  setTimeout(fwKick, 600);
+}
+
+// ---------- 9g. FIREWORK SOUNDS ----------
+// A soft whoosh when a rocket launches and a low boom (plus crackle) when it bursts, panned left/right to where it is.
+// To not fight with the song: silent on normal days (only on 31 Dec / 1 Jan or ?fw=big), and silent while a song preview plays.
+// Sound only starts after her first tap on the page (browser rule). Set FW_SOUND = false for silent fireworks.
+const FW_SOUND = true;
+const FW_SOUND_QUIET_DAYS = false;      // true = also play the sounds on normal days
+let fwSndLast = 0;
+function fwSoundOk() {
+  if (!FW_SOUND || !actx || !master || actx.state !== "running") return false;
+  if (!FW_BIG && !FW_SOUND_QUIET_DAYS && fwBoost <= 0) return false;
+  if (pvSrc || pvLive || spSrc || (spEl && !spEl.paused)) return false;
+  const n = performance.now(); if (n - fwSndLast < 120) return false;
+  fwSndLast = n; return true;
+}
+function fwOut(px) {
+  if (actx.createStereoPanner) { const p = actx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, (px - .5) * 1.6)); p.connect(master); return p; }
+  return master;
+}
+if (FW_ON) {
+  fwHooks.launch = function (px) {
+    if (!fwSoundOk()) return;
+    const t = actx.currentTime, out = fwOut(px), sr = actx.createBufferSource(); sr.buffer = noiseBuf; sr.loop = true;
+    const f = actx.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1.2;
+    f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(2600, t + 0.9);
+    const g = actx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.07, t + 0.15); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.0);
+    sr.connect(f); f.connect(g); g.connect(out); sr.start(t, Math.random()); sr.stop(t + 1.1);
+  };
+  fwHooks.burst = function (px, kind) {
+    if (!fwSoundOk()) return;
+    const t = actx.currentTime + 0.02, out = fwOut(px), o = actx.createOscillator(), g = actx.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.35);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.6);
+    noiseHit(t, 0.45, "lowpass", 900, 0.7, 0.22, 0.008, out);
+    if (kind === "crackle" || kind === "willow") for (let i = 0; i < 14; i++) noiseHit(t + 0.15 + Math.random() * 0.9, 0.02, "highpass", 3500, 0.7, 0.07, 0.001, out);
+  };
+}
 </script>
 </body>
 </html>
