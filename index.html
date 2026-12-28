@@ -662,6 +662,37 @@
     :root.theme-nye .house-interior::after, :root.theme-nye .house-bokeh::before, :root.theme-nye .house-bokeh::after { animation: none; }
   }
 
+  /* ---------- NEW YEAR: party lights in some of the villa windows ----------
+     Each party window has three layers, all cut to the exact shape of the glass (a mask picture, --m):
+       pw-l  colours sweep across the glass (blend mode "color": the window keeps its light and dark, only the colour changes)
+       pw-g  a vertical colour sweep that pulses to a beat (blend mode "overlay": makes it vivid)
+       pw-s  a soft coloured glow that spills a little onto the wall around the window (cycles through all colours)
+     The wrapper (.pwin) must NOT get opacity, transform, filter or z-index, otherwise the blending stops working. */
+  .party { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+  .pwin { position: absolute; pointer-events: none; }
+  .pw-s, .pw-l, .pw-g { position: absolute; display: block; z-index: 3; pointer-events: none; }
+  .pw-l, .pw-g { inset: 0; -webkit-mask-image: var(--m); mask-image: var(--m); -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+  .pw-l { mix-blend-mode: color; background-repeat: repeat-x; background-size: 300% 100%;
+    background-image: linear-gradient(90deg, var(--c1), var(--c2), var(--c3), var(--c4), var(--c1));
+    animation: pwSweep calc(2.8s * var(--t, 1)) linear infinite; animation-delay: var(--d, 0s); }
+  .pw-g { mix-blend-mode: overlay; background-repeat: repeat-y; background-size: 100% 260%;
+    background-image: linear-gradient(180deg, var(--g1), var(--g2), var(--g3), var(--g1));
+    animation: pwSweepY calc(3.6s * var(--t, 1)) linear infinite, pwBeat calc(1.25s * var(--t, 1)) ease-in-out infinite;
+    animation-delay: var(--d, 0s), var(--d, 0s); }
+  .pw-s { inset: calc(-9 * var(--u)); border-radius: 38%; mix-blend-mode: screen;
+    background: radial-gradient(closest-side, rgba(255,70,200,.55), rgba(130,70,255,.22) 62%, rgba(130,70,255,0));
+    animation: pwHue calc(5.5s * var(--t, 1)) linear infinite, pwBeat calc(1.25s * var(--t, 1)) ease-in-out infinite;
+    animation-delay: var(--d, 0s), var(--d, 0s); }
+  .pal0 { --c1:#ff2d95; --c2:#19e6ff; --c3:#7a3cff; --c4:#ffd400; --g1:#ff00b8; --g2:#00d9ff; --g3:#ffe600; }
+  .pal1 { --c1:#19ffa3; --c2:#ff7a00; --c3:#ff2d95; --c4:#3c7bff; --g1:#00ff9d; --g2:#ff4a00; --g3:#4d6bff; }
+  .pal2 { --c1:#ffd400; --c2:#ff2d95; --c3:#7a3cff; --c4:#00e5ff; --g1:#ffe600; --g2:#ff00b8; --g3:#6a3cff; }
+  @keyframes pwSweep  { from { background-position: 0 0 } to { background-position: 150% 0 } }      /* 150% of a 300% wide picture = exactly one repeat */
+  @keyframes pwSweepY { from { background-position: 0 0 } to { background-position: 0 162.5% } }    /* 162.5% of a 260% high picture = one repeat */
+  @keyframes pwBeat { 0% { opacity: 1 } 20% { opacity: .45 } 40% { opacity: .95 } 60% { opacity: .55 } 80% { opacity: .85 } 100% { opacity: 1 } }
+  @keyframes pwHue  { from { filter: hue-rotate(0deg) } to { filter: hue-rotate(360deg) } }
+  @media (prefers-reduced-motion: reduce) { .pw-l, .pw-g, .pw-s { animation: none; } }
+
   /* the champagne that fills the gift (new year reveal): a canvas inside the card window */
   .champ { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; display: block; }
 </style>
@@ -791,6 +822,7 @@
       <div class="hf-mid"></div>
       <img class="hf-bottom" src="villa-bottom.webp" alt="" width="1152" height="306" decoding="async">
     </div>
+    <div class="party" id="party" aria-hidden="true"></div>
     <div class="house-interior" aria-hidden="true"></div>
     <div class="house-bokeh" aria-hidden="true"></div>
     <canvas class="smoke" id="smoke" aria-hidden="true"></canvas>
@@ -913,6 +945,10 @@ const TITLE_BEAT_ALWAYS = false;
 // Smoke from the two chimneys of the villa (drawn in code: it rises, grows, drifts in the wind and fades)
 const SMOKE_ON      = true;
 const SMOKE_DENSITY = 1;     // 0.6 = a thin little plume, 1 = normal, 1.6 = thick
+
+// New year look: disco lights in some of the villa windows (about a third of them). ?party=0 in the link switches them off.
+const PARTY_ON    = true;
+const PARTY_SHARE = 0.33;    // share of the windows that party: 0.33 = a third (every shelf row gets at most one party window). Max 0.5
 
 // The cat picture, saved next to index.html
 const CAT_IMAGE = "cat.png";
@@ -2209,6 +2245,7 @@ function buildHouse() {
   houseEl.style.setProperty("--cols", String(cols));
   houseEl.style.setProperty("--rows", String(rows));
   houseEl.style.setProperty("--mids", String(2 * rows - 1));   // number of repeated floors in the villa
+  buildParty(2 * rows - 1);                                    // new year: disco lights in some of the windows
   let out = "";
   for (let r = 0; r < rows; r++) {
     let plaque = "";                                           // month plaque: first row + the row with the 1st of a month
@@ -2230,6 +2267,50 @@ function buildHouse() {
   observeCovers();                                             // fetch the covers of the shelves near the screen
   if (sheetEl && sheetIdx >= 0) { const lt = giftEl(sheetIdx); if (lt) { lt.classList.add("lifted"); sheetTile = lt; } }
 }
+// <<PARTY
+const PARTY_MASKS = {"regL":[177,515,42,75,"iVBORw0KGgoAAAANSUhEUgAAACoAAABLCAYAAAAGaxWkAAAB7UlEQVR4AeyW247CMAxEYf//n3eZSram3rRJ8ETNg5FMbvb4MC3Qn1fn9TvxilITpUdqrOf1LSiqOXn1HP0QrT6XoFcFLRHb+6bGanvjP1A0Q/QKV56jP4J7nEDjISc+MWeeE+gTMKM9HZTpR4vv8tR6DnrXdIezAn1/Xsorsb2jdq9vD2pXpUDNCdW4vaOf7+QbH1YKaqIQRsQ19r4NB4VoNloQKk0HbTXZac9B8XuVjfjBsnqoN00HtY3MyMIZnVatFJQbqKBNZxkoQyvmBYqfJYWTpjHqqOU/Nhao2vpytBxVO6DWq3u0HFU7oNbze1Tx36zQiB/QNB0UCdjMBDQ4oMVrnuNsJKzmBGqbyvEKZraHg+JJOhuxeVbP6qHroFjsHAWqvjpSR3FPqQFNTwpqoivGAlW7Wo7u7qiaz/Xq0rsVokk5KjLSZaSO4tnTlcUTB0WTbEQ20+N924sj52DO51g7KBarIjZt9eEczGOOg+LJJxssntXieug6KBbZgHhW46peCnrVRLFfoAoXWUPqaOvbys0ycyloBqRXW6A9h2bPy9FZx3r55WjPodnzcnTWsVY+/kAQOHNHsWGBg6fCGDAyg4PyJpJi8LlgfkjEHlgfB423Jmgj7wWRXnBdLxfnnN+bD4P2hFaf/wEAAP//nG8OGgAAAAZJREFUAwCU/Uy13pu6FAAAAABJRU5ErkJggg=="],"regR":[933,513,42,77,"iVBORw0KGgoAAAANSUhEUgAAACoAAABNCAYAAADQMva5AAACN0lEQVR4AeyWjW7DMAiE173/O289JBD17Bjso80kV0J2+Dk+0yTt91fi8zP5tFKj9DYvch0C1YYRwUiO6mGN5CPnEhRCMCRmLVqHPNhMfwgaKZ6JZ+LoBxvV/AFFMmxUUO0f9X4BHSVVw7X6PQ4D7QVbgXdetzwG+k6IaC8Pe2tQf6AD6qfB2J+JMqboNagT9U+pb8LYU0EZQCONMtDH8zNquuKngj7ZHisQkRoaaA8SPlgEZJZjoBDcsatGDF0DvWp0h5iB4tWya+2BdvVQr5oGqo6d1Qv7/Y6m1gooW1TFmauAMgWrtKKgVf3DulRQvIbCnZOJVNBk71T6AWXfBmUTZb/yBJR9+tTNF0wWUPbpg71TaQKaqvhQMhW08puhglYO+3+Bsp56lk7vmymbKBvaQCG8a+0kdvVQr5oGqo67rgaKV8uO9Q64o6e1qmug6lhdIbxaG6kT0OomEZBZjoDOku4Qp4L6b8bvGQelgjKARhoHdDSZVT97oqsc0zoqqP/Jm3ZOJlBBk71T6Qc0Na5A8ploYEipFJloxdPK1hRQHA3CPUPMWy9HfT4Pe/X3VsTVenH1aY6BqqNdtUDXNr56rXpYIxoGin87DPNNmXoCCkHfgLFnawooA6xa44CyJ3wmeibKngBb79yjZ6LsCbD15B6N/oNhN8/oCSgK3gyLllPzTAaKKgS8wfcJUwbf+wXUB7DXgnZFjGWtNq572pegvQL4IDYyxGGjeOtHbsSWQCPC7JxfAAAA//9TXWhaAAAABklEQVQDAPCQWLkNyBlNAAAAAElFTkSuQmCC"],"balL":[177,-43,42,70,"iVBORw0KGgoAAAANSUhEUgAAACoAAABGCAYAAAC69QZ6AAABtklEQVR4AeyWjW6DMAyE173/O29cpTuZ8BNSHyJSjeYlOPH546Atvz+d42/gaKUGSt9b2/p4fgqK6rj57jn6Ifb6HIIeFeyJMPdJDWt74wYUzRC9wjvX0R8Re6xA28W48Yl55FmBPgFztadAI/3V4rN9bj2BnjWdYa1AX8vhvBPTO8pnfXpQ3pUCpROucXpHl8/kCxdrBaUohBHtOXKfhkAhmo09CJemQPeazJQTKL6vstFeWFYP9dQUKBOZMQpndPZqraCxgQuaOreBRmjHvEDxteRwkhpXHeX+x8YCdVtfjpajbgfcevWMlqNuB9x6ekYdv80OjfYCqSlQbEAyE9CIAa14HudYuxKsWYEy6RyPYEZ7CBRv0tlom2f1WA9dgeJk5ihQ992xOopnyg1IPSsoRe8YC9Ttajk6u6NuPunVrZcVpkk5ajJSMt/pKF6SZYFpQk2boxQ08W1kBIpGmdgoL4mMHmsXmfefQPGKlo23YviX1UM95QTKRGaMwnHu0LSCZoB6tQXac2h0vRwdday3vxztOTS6/p2O4mePTsU5c6MjNBCok6NIZAOCMZx6Ao0NZpz/AwAA//8QnjHPAAAABklEQVQDAK9PTKvFZNKpAAAAAElFTkSuQmCC"],"balR":[933,-45,42,72,"iVBORw0KGgoAAAANSUhEUgAAACoAAABICAYAAACA/2cKAAACGUlEQVR4AeyVjW7DMAiE173/O289SyDmmRibo00lV0JxCHd8Jj/9/lr4/Ux+vZVX3tdFzkOg0jBiGKkRPxwj9ai5BIURAoWrEdWhDjHzd0Ej4pn5ynX0Q3iaf6AoRniC6rzX+w+oV1QN1/uPOBR0dLE3eOV5z6Ogr4SI9rKwtwa1GzqgdhqM9ZkoY4rWgzpR+5baJow1FZQB5HmUgT6eP6/pTp4K+mR77EBENDTQESRyiAjIrEZBYZiJq0YMXwW9anSHawqKT0s2+g1l/aAXTwWVROZoje064ynaBso2FXPmsYEyDau8oqBV/cO+VFB8hsKdFwupoIu9l8oPKPsxKJso+5PXQNm7X3r4gsUNlL37YO+lsga6pHhTMRW08s5QQSuH/VmgrLee5TO6M2UTZUMrKIyz0U8i6we9eCqoJO56VFB8WjIx2mDGT7Tiq6CS2D3CeFcb0TXQ6iYRkFlNA50V3eE6FdTeGbtmbJQKygDyPA6oN5ndPHuiuxxTXRmo/fubUgQKqKAW7rz1gem/tYR66yt38lmg9iWonErGu2yi7M0raMYYWkQ/sVGur7k6t3oFhQAXdgJaL3b8RGM9FRQf6GxYY6yzftDDB9FAbQLJ3bA+dr3rZ3UN1Cbuuj6g7DtzJnomyp4A2689o/gnYBuz/RooTAF7FagZRa8Z1ezm4C1aBZWEd4RoFKv1Iw8vZ73DoFb0jvUvAAAA//8wTSlvAAAABklEQVQDAOxOXK8AqJkFAAAAAElFTkSuQmCC"],"dormL":[184,229,27,35,"iVBORw0KGgoAAAANSUhEUgAAABsAAAAjCAYAAABl/XGVAAAAyUlEQVR4AexUUQqFMAx7vvvfWc1HRtW2i8IcQgdlLk2bNcj+P7NWcbFEpK/kH8QIjtrniMGSUROx95zJRk1l+9Zk1o3H32XjY+ts4Ss2LvuCaBPbzwuAXqg8r08TQxKNegEeo8dlnvyDGEC8Y1EgbyPinXHWNDESmPB2cDxcxZqYWkBB7kodubfFlOYR5xti+NOiCSL8G5NFt8/wmixzR86VjbJVGbFszNzp5vi0zbER6ojomsgxyMGZ39FuOZfJkPQia+bxidm6DQAA//92a+BEAAAABklEQVQDAHyQtEcCiXM1AAAAAElFTkSuQmCC"],"dormR":[941,227,27,37,"iVBORw0KGgoAAAANSUhEUgAAABsAAAAlCAYAAACzpJKIAAAA90lEQVR4AeyV4QrDMAiE173/O289QbkqcWrLfiUgSfW8L3WMvl+0PoVF8tcvOWtxNhgakXgyvKfBnoSsvP4P86+7utkkz97jN2OT6iXGsCqAdRtm05j8Vtq8x6iTuLW3x3ica0oU2Nl/dA0mPQIDqNLsNf4ZPj5YYzCIUMgCGh+ZHjXWX2D4D2XBjXru6AWmDWqw2qHjmn/mGs6oI3BGCAyHbrBJtbcNm0D0Mm2YNk72DZtMLfTsMYaRTBJ7jJOphZ72GP1nIzgmCYHdMUi8Q0lgIVtITC5osEpzRZPd02AQwSwLaDhUyzl/hkZzF5gmuzsMV8FeXwAAAP//ApxgZAAAAAZJREFUAwCIsrhLlUdjbAAAAABJRU5ErkJggg=="],"gndL":[178,112,41,78,"iVBORw0KGgoAAAANSUhEUgAAACkAAABOCAYAAAC9kT8UAAACQUlEQVR4AeyWiXLbMAxEm/7/P7d6mFkNhIK0eFQ5DE/WOLgA1+vE8e9fNx5/bjzimhsjRolzWd0VaVuOp2xwV+9Ybz+9falImzqeeoO7z47r7Cfb+49ImBnxqV52/0VkRnhKnL8n6jhFxgM/9Bm513OK/Awhd+80kV713cEneSbyyQtH7pJ5X1qkXlCJlBOrsZxcdVDz7+3kx/GQE7PxWPHBrDlJ0QKkWbDz7izcCM2aSBVZjIOtOpul1+LHPtwWLiL5hBf8gHpZ9LyYZ3z1IrdXm8hsUD1ibwHnIHKynudw/grim0gVK5ELV+azWe3cJjK7ZFevRP40J7uvp97urj0Dh+XkgFldajnZtWfgsJwcMKtLLSe79gwcfh8n+So/8MJSatwR63ToRVM7TidprCC7b2Ufs9p5iqTBN2GB+hXEJWZc+h5wfN3L4QomUmQ1ier1IjwBnnJirFs9+hmYB5yZSJKd0PJdO/+LyF3itKdEyonVWE6uOqj5clJOrMZy8urgfFVOznt3nSwnr37MV+XkvHfXyW1O+q/7Pr9eN1eZSJauIl6/uk/z7DWRJD3wTVuAp1yRXgadz0btNJGvlohMhEv0oAfUIweqZ6N2mMjZJU/NlchdTpeTX85JPtd2iYp73vft3u3q+zqp/xTxd2u2fl8nZx1rzX0fJ3f/NbYcGe1L1+kkDWF02cnfmKBF606RahAhZODsDpi9w/McZjz8WSrSE3zul8Tc88g5J7bAuUeLR39IJAMj8CJiPrLnLwAAAP//aazGmQAAAAZJREFUAwDCpUi70YZ9YQAAAABJRU5ErkJggg=="],"gndR":[933,111,42,79,"iVBORw0KGgoAAAANSUhEUgAAACoAAABPCAYAAACd+leyAAACQElEQVR4AexXC25DMQh72/3v3MmVHFGWEEJIPyqVEAnY4OeuVfd7Lbxuk5ceNYHfNN66u4ViqTUo0luZaQrFIEZEiIfjnT8UigGeRVkY7EOM5v0TCjBiRDhdH+1+EDoCnRan50MHQtabUN2QoFedpaYm9FVivHtLqNcpL64c9TrlxZWjXqe8uGOOyu9ArxgLd0yotTTS+zyhP86X1w2Os/DEWJn8ZUc9QzkceRUPTi8ehOIDIEMSZL13llh97uFZ09jRvQkFUYNQY+ievgPXq/XqEoe+FcQ2oSy8ay6h2e+M19HsvcvzvlMoPr3LVjkJ3+mo05wQrBwN2WaQylHDnFCrHA3ZZpBSHcWPZGPXVitV6JaSCbkJ3XWjx+/VJnqG7SYUCAyOBvi9iM4jjzMfhOJHxSxI1DjWddY466658t6EYoBsjM7AIUZ91oFB8O7JwOsgrwllIZq5IMqf8dKEzhbt9kvoroOaX45qR3bvX+vornFDfjk6tCbYKEeDxg1p5ejQmmCjHA0aN6SlOop/H7hJnlnbyU0oBu+GFrI7D3zObEJR4K/0SAa/F5FZksOZTSiaLEYy+AjJ1XfZWz03oavEZ+PvQjOfnA+QPfMulMPfOZdQ+dWS8U4dc/TI32j202c4qGccc1Qv2r2nCj35zqQK3XXN4pdQy53rupbbn+coPgiM5cdNJlAHMkd3HQWAQeBqBj/CGfG6QuUCEHXI/s55Ze5UaE+IXsC7xvbqrCFrvHUPCbUG9noQxej1PbU/AAAA///EOS4RAAAABklEQVQDACC0QL2RrhKoAAAAAElFTkSuQmCC"],"pA":[329,129,36,55,"iVBORw0KGgoAAAANSUhEUgAAACQAAAA3CAYAAABkQuitAAABQ0lEQVR4AexWAQ7DIAh0+/+ft54J5LYYKUha02BCoOKd581tfbfNxo+gj3P8n8UJ1+XMo4LQ5caZOoIZ8TKPChotvGMuTRCfcuUgaYJWRDC2BLEbo7ocGrnCc+UQuzGqy6GRKzz3XIdex+CTRuvnOgRHDpNeyGcD6yUEow5Jw5uFSLIHLxjOKgiTeIXwBnAcXrysFw4VhIZMRjLwiAiWMSqIJz11hgjeb1kQk2XUJchycU+Hsi+m5cKsv6dDM8WttUvb3SH83F+662SzLmjSv7xVgizLn+dQ9hcizaEsYSoIhJHgOxHBC0Z4VBD+PiIhRMgRvGCAR6ggPEQChMBJRr0SXVAW2YoQwXZB8rBDLkHWp1AOlUOWA1a/7lA5ZDlg9ZfvEF4frE08/S4ogzSDA8K7IBR3Bh9GBWEyEnyQCB4Y5vgCAAD//xxH5Q0AAAAGSURBVAMAxMJ4fo09/9QAAAAASUVORK5CYII="],"pB":[421,128,35,56,"iVBORw0KGgoAAAANSUhEUgAAACMAAAA4CAYAAAB3yEEBAAABGElEQVR4AeyWgQqDMAxE5/7/nzdfIaGUBmlatMIJhxq96+0pzO9no23fMr/EZmATVrdYhpPhig2f2nuZpwqwroHYogyFkMpAoSeR6VFhJjJQ6ElkelSYiQwUehKZlspxbsymyJwZByGoPuY8Iy9D2KjaBUf9dr/leBm+KTKyIPYZv3nwexlOZkTojB/vsjKEzaqUWfGrZovgL2U42EEqEz0FkbkgE12+d67HFPEWGZGJCETz8s7wkRPdcOe8lGFBCmWEF2W8tYcML8NnREaEmDJ+POb3MjbI7uvQ0QzzljJ2Mhqy+v5SZnVoNk9lInIiIzIRgWiud+Y9ZPj3jNreOdc709K2J7OMjAW2C12d1z4vwzCjerFZ/x8AAP//ET9ttwAAAAZJREFUAwCxm3CAIG3vVgAAAABJRU5ErkJggg=="],"pC":[696,129,35,55,"iVBORw0KGgoAAAANSUhEUgAAACMAAAA3CAYAAACGnvPUAAABJElEQVR4AexWAQqDQAyb+/+fnRFSqpjDq+JNiFBO06aNoaDfzx9dGzFz4crvUqDPmR9i0Cgnzt5Xeeyf+SGGyZGnxSj37YydUQ4o3DtjZ5QDCvfOvMuZabmU4ha+0KZWXuXAY7BmszNM9pxshLPKAxexEYMfnUqgEaLCBQdcRIjJIBIjIsSMGL6fuYoZ7Qrnr2L2Ckc9W4xy3s68yRml9VncO6P8Xp3B11YVPImvYp4c2JplMXt3uCbhDIBqsPlVfohBQ3zKewM8Ri+X9eSHGCQI9pxVXp7BHiEmJyv3bFjhknObGDa8clqMcs/O2BnlgMK9M3ZGOaDw23YGvw9qyFn8NjFnBx7V8UVCDIGj4haWefm+xVG5EIMCNOsN8HL08lFP/g8AAP//OPT6nQAAAAZJREFUAwBHRGx+ucdWZgAAAABJRU5ErkJggg=="],"pD":[788,129,35,55,"iVBORw0KGgoAAAANSUhEUgAAACMAAAA3CAYAAACGnvPUAAABKklEQVR4AexWAQqDMAzc9v8/b1zYlU49klQpnaQQqsldej2L+nosNHZi3snR7yVJbXD2aGJYYSE6gxfFergmxgPOqJcY5XI5U84oB1S+zkw5oxxQ+Toz/+XM8zuUapUHTdUi+Z6/OzMoZqJfMMMjtuf/iMGPUjb6Zlku8ezRxKDAZGYe5R2tYWKubHi0iJfj+ibGA8+qlxjldDlTzigHVP57ZlR5br7EKL+XcAZfcAhcQgyEIEoMXDgKcwbP7Eyw8WgP8k0MbvBPkQ3wtnGmh4lBg23TyD14CGL7a+a8GRwEcCYGFytEiVFPoZwpZ5QDKn/PM8MXl9p1JH9PZyI79zDmDL62HnBG3cTMWCiyxmVirnC3iRltNsrrnWKPJgZFJLMBHiPLJZ78DwAAAP//qFysOQAAAAZJREFUAwC8o3B+onpcuAAAAABJRU5ErkJggg=="]};
+const PARTY_SPECIAL = ["dormR", "gndL", "pB", "pD"];     // the roof, ground floor and porch windows that party (the rest stay calm)
+function pHash(n) {                                            // a fixed "random" number between 0 and 1 for each window: the same every visit
+  let x = Math.imul(n + 1013, 2654435761) >>> 0;
+  x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13;
+  return ((x >>> 0) % 1000) / 1000;
+}
+function partyPlan(M) {                                        // which windows party, for a villa with M repeated floors (villa pixels)
+  const out = [], bs = 411 + 147 * M, share = Math.min(0.5, Math.max(0, PARTY_SHARE));
+  const item = function (name, m, y, seed) {
+    return { name: name, x: m[0], y: y, w: m[2], h: m[3], pal: Math.floor(pHash(seed + 31) * 3), d: -(pHash(seed + 57) * 6).toFixed(2), t: +(0.8 + pHash(seed + 91) * 0.6).toFixed(2) };
+  };
+  for (let k = 0; k <= M; k++) {                               // the two wings: one window row per floor, the last one has the balcony
+    const r = pHash(k * 2 + 1), wing = r < share ? "L" : r < share * 2 ? "R" : "";
+    if (!wing) continue;
+    const name = (k === M ? "bal" : "reg") + wing, m = PARTY_MASKS[name];
+    out.push(item(name, m, k === M ? bs + m[1] : m[1] + 147 * (k - 1), k * 2 + (wing === "L" ? 0 : 1)));
+  }
+  PARTY_SPECIAL.forEach(function (name, i) {
+    const m = PARTY_MASKS[name];
+    if (m) out.push(item(name, m, name.indexOf("dorm") === 0 ? m[1] : bs + m[1], 500 + i));
+  });
+  return out;
+}
+let partyM = -1, partyStyled = false;
+function buildParty(M) {
+  const host = $("party");
+  if (!host || !NYE || !PARTY_ON || params.get("party") === "0" || M === partyM) return;
+  partyM = M;
+  if (!partyStyled) {                                          // the mask pictures go into the page once, as small css rules
+    partyStyled = true;
+    const st = document.createElement("style");
+    let css = "";
+    for (const k in PARTY_MASKS) css += '.wm-' + k + '{--m:url("data:image/png;base64,' + PARTY_MASKS[k][4] + '")}';
+    st.textContent = css; document.head.appendChild(st);
+  }
+  let html = "";
+  partyPlan(M).forEach(function (w) {
+    html += '<div class="pwin wm-' + w.name + ' pal' + w.pal + '" style="left:calc(' + w.x + ' * var(--u));top:calc(' + w.y + ' * var(--u));width:calc(' + w.w + ' * var(--u));height:calc(' + w.h + ' * var(--u));--d:' + w.d + 's;--t:' + w.t + '"><i class="pw-s"></i><i class="pw-l"></i><i class="pw-g"></i></div>';
+  });
+  host.innerHTML = html;
+}
+// PARTY>>
 function refreshHouse() {                                      // phase change or screen size change
   if (houseBusy) { refreshPending = true; return; }
   if (houseOpen) { buildHouse(); updateJump(); if (tuckPopPending) { tuckPopPending = false; popToday(); } }
@@ -3093,8 +3174,8 @@ if (FW_ON) {
 // They stay in the background: they step back while the champagne or a song plays. The mute button covers them too.
 // Sound only starts after her first tap on the page (browser rule). Test links: ?fw=big (big show) ?fw=0 (no fireworks at all)
 const FW_SOUND = true;                  // false = silent fireworks
-const FW_VOLUME = 0.55;                 // overall level of the firework sounds (0 to 1)
-const FW_DUCK = 0.35;                   // while a song or the champagne plays, the fireworks drop to this share of their level
+const FW_VOLUME = 2.7;                 // overall level of the firework sounds (1 = as loud as the raw sounds, can go higher, a limiter protects the speakers)
+const FW_DUCK = 0.5;                    // while a song or the champagne plays, the fireworks drop to this share of their level
 const FW_SOUND_QUIET_DAYS = true;       // false = only make sounds on 31 Dec / 1 Jan and with ?fw=big
 const FW_SOUND_LAG = 0.04;              // seconds between the flash and the bang (a little lag feels real)
 const FW_BOOM = 0.6;                    // level of the short low boom (0 = no boom at all, only cracks and crackles)
@@ -3114,8 +3195,14 @@ function fwLevel() {
   return FW_VOLUME * (song || champ ? FW_DUCK : 1);
 }
 function fwOut(px) {                                               // where a sound goes in: its own pan, then the firework volume, then the mute button
-  if (!fwBus) { fwBus = actx.createGain(); fwBus.connect(master); fwBus.gain.value = fwLevel(); }
-  else fwBus.gain.setTargetAtTime(fwLevel(), actx.currentTime, 0.25);
+  if (!fwBus) {                                                    // a limiter after the volume knob, so loud bursts can never distort or jump out
+    fwBus = actx.createGain(); fwBus.gain.value = fwLevel();
+    if (actx.createDynamicsCompressor) {
+      const lim = actx.createDynamicsCompressor();
+      lim.threshold.value = -12; lim.knee.value = 8; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.15;
+      fwBus.connect(lim); lim.connect(master);
+    } else fwBus.connect(master);
+  } else fwBus.gain.setTargetAtTime(fwLevel(), actx.currentTime, 0.25);
   if (actx.createStereoPanner) { const p = actx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, (px - .5) * 1.6)); p.connect(fwBus); return p; }
   return fwBus;
 }
